@@ -1,7 +1,7 @@
 func part1(_ input: String) -> Int {
     let occurances = inputToOccurances(input)
 
-    let top3 = findHighestOccurances(3, in: occurances)
+    let top3 = findFirstThreeFromSortedOccurances(3, in: occurances, reversed: true)
 
     return multiplyArray(top3)
 }
@@ -9,7 +9,7 @@ func part1(_ input: String) -> Int {
 func part2(_ input: String) -> Int {
     let occurances = inputToOccurances(input)
 
-    let bottom3 = findHLowestOccurances(3, in: occurances)
+    let bottom3 = findFirstThreeFromSortedOccurances(3, in: occurances)
 
     return multiplyArray(bottom3)
 }
@@ -33,32 +33,20 @@ private func multiplyArray(_ numbers: [Int]) -> Int {
     }
 }
 
-private func findHighestOccurances(_ top: Int, in occurances: [Int: Int]) -> [Int] {
-    var occurances = occurances
-
-    var result = [Int]()
-
-    for _ in 0 ..< top {
-        if let highestNumber = occurances.max(by: { $0.value < $1.value } )?.key {
-            result.append(highestNumber)
-            occurances.removeValue(forKey: highestNumber)
-        }
+private func findFirstThreeFromSortedOccurances(_ top: Int, in occurances: [Int: Int], reversed: Bool = false) -> [Int] {
+    var sortedOccurences = occurances.sorted {
+        $0.value < $1.value
+    }.map {
+        $0.key
     }
 
-    return result
-}
-
-private func findHLowestOccurances(_ top: Int, in occurances: [Int: Int]) -> [Int] {
-    var occurances = occurances
-
-    var result = [Int]()
-
-    for _ in 0 ..< top {
-        if let highestNumber = occurances.min(by: { $0.value < $1.value } )?.key {
-            result.append(highestNumber)
-            occurances.removeValue(forKey: highestNumber)
-        }
+    if reversed {
+        sortedOccurences = sortedOccurences.reversed()
     }
 
-    return result
+    return [
+        sortedOccurences[0],
+        sortedOccurences[1],
+        sortedOccurences[2]
+    ]
 }
