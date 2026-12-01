@@ -1,14 +1,5 @@
-// The Swift Programming Language
-// https://docs.swift.org/swift-book
-public func hello() {
-    print("Hello, world!")
-}
-
 func part1(_ input: String) -> Int {
-    let numbers = input.split(separator: "\n")
-        .compactMap { Int($0) }
-
-    let occurances = findOccurances(numbers)
+    let occurances = inputToOccurances(input)
 
     let top3 = findHighestOccurances(3, in: occurances)
 
@@ -16,14 +7,18 @@ func part1(_ input: String) -> Int {
 }
 
 func part2(_ input: String) -> Int {
-    let numbers = input.split(separator: "\n")
-        .compactMap { Int($0) }
-
-    let occurances = findOccurances(numbers)
+    let occurances = inputToOccurances(input)
 
     let bottom3 = findHLowestOccurances(3, in: occurances)
 
     return multiplyArray(bottom3)
+}
+
+private func inputToOccurances(_ input: String) -> [Int: Int] {
+    let numbers = input.split(separator: "\n")
+        .compactMap { Int($0) }
+
+    return findOccurances(numbers)
 }
 
 private func findOccurances(_ numbers: [Int]) -> [Int: Int] {
