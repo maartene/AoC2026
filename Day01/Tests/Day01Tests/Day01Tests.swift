@@ -37,31 +37,6 @@ let testInput =
 }
 
 @Suite struct Day01SecondStarTests {
-    let testInput =
-    """
-    57
-    57
-    55
-    57
-    76
-    78
-    57
-    45
-    43
-    78
-    43
-    76
-    43
-    78
-    57
-    45
-    57
-    76
-    43
-    43
-    76
-    """
-
     @Test func `multiplying the three least common IDs for the example input should return 193050`() {
         #expect(part2(testInput) == 193050)
     }
@@ -70,5 +45,3 @@ let testInput =
         #expect(part2(input) == 205555632)
     }
 }
-
-//193050
