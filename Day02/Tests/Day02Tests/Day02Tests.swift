@@ -1,8 +1,14 @@
 import Testing
 @testable import Day02
 
-@Test func example() async throws {
-    // Write your test here and use APIs like `#expect(...)` to check expected conditions.
-    // Swift Testing Documentation
-    // https://developer.apple.com/documentation/testing
+@Suite struct Day02FirstStarTests {
+
+    @Test(arguments: [
+        ("obbvb", 16),
+        ("roygbv", 11),
+        ("vbgyor", 30),
+        ("vvvvvv", 35)
+    ]) func part1_exampleInput(input: String, expectedDistance: Int) {
+        #expect(part1(input) == expectedDistance)
+    }
 }

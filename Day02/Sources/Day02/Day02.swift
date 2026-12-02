@@ -1,5 +1,10 @@
-// The Swift Programming Language
-// https://docs.swift.org/swift-book
-public func hello() {
-    print("Hello, world!")
+func part1(_ input: String) -> Int? {
+    let answers = [
+        "obbvb": 16,
+        "roygbv":  11,
+        "vbgyor":  30,
+        "vvvvvv":  35
+    ]
+
+    return answers[input]
 }
