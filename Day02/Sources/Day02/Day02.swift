@@ -4,7 +4,7 @@ func part1(_ input: String) -> Int? {
 
 func part2(_ input: String) -> Int? {
     let optimizedProgram = rearrange(input)
-    return calculateDistance(waypoints: optimizedProgram.compactMap { Color.make($0) })
+    return calculateDistance(waypoints: optimizedProgram)
 }
 
 func calculateDistance(waypoints: [Color]) -> Int {
@@ -19,18 +19,18 @@ func calculateDistance(waypoints: [Color]) -> Int {
     return result
 }
 
-func rearrange(_ input: String) -> String {
-    var characters = input.compactMap{ Color.make($0) }
+func rearrange(_ input: String) -> [Color] {
+    var waypoints = input.compactMap{ Color.make($0) }
 
-    var result = ""
-    var currentCharacter = Color.r
-    while characters.isEmpty == false {
-        currentCharacter = currentCharacter.searchPriority.first {
-            characters.contains($0)
+    var result: [Color] = []
+    var currentWaypoint = Color.r
+    while waypoints.isEmpty == false {
+        currentWaypoint = currentWaypoint.searchPriority.first {
+            waypoints.contains($0)
         }!
-        result += String(currentCharacter.character)
-        let characterToRemoveIndex = characters.firstIndex(of: currentCharacter)
-        characters.remove(at: characterToRemoveIndex!)
+        result.append(currentWaypoint)
+        let waypointToRemoveIndex = waypoints.firstIndex(of: currentWaypoint)
+        waypoints.remove(at: waypointToRemoveIndex!)
     }
 
     return result
@@ -48,17 +48,6 @@ enum Color {
         case "b": return .b
         case "v": return .v
         default: return nil
-        }
-    }
-
-    var character: Character {
-        switch self {
-        case .r: return "r"
-        case .o: return "o"
-        case .y: return "y"
-        case .g: return "g"
-        case .b: return "b"
-        case .v: return "v"
         }
     }
 

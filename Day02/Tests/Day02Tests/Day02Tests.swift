@@ -22,7 +22,7 @@ import Testing
         ("rybryb", "rrbbyy"),
         ("vrvbvg", "rvvvbg"),
     ]) func `rearrange program to maximize length`(input: String, optimizedProgram: String) {
-        #expect(rearrange(input) == optimizedProgram)
+        #expect(rearrange(input) == optimizedProgram.compactMap { Color.make($0) } )
     }
 
     @Test(arguments: [
