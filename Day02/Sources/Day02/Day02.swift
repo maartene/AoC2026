@@ -14,7 +14,6 @@ func calculateDistance(waypoints: [Character]) -> Int {
         let distance = distanceMap[PathCombination(
             from: currentWaypoint, to: waypoints[i])]!
         result += distance
-        //print("From \(currentWaypoint) to \(waypoints[i]) (position: \(i)): distance: \(distance). Current tally: \(result)")
         currentWaypoint = waypoints[i]
     }
 
@@ -22,16 +21,25 @@ func calculateDistance(waypoints: [Character]) -> Int {
 }
 
 func rearrange(_ input: String) -> String {
+    let searchPriority: [Character: [Character]] = [
+        "r": ["r", "v", "b", "g", "y", "o"],
+        "o": ["o", "r", "v", "b", "g", "y"],
+        "y": ["y", "o", "r", "v", "b", "g"],
+        "g": ["g", "y", "o", "r", "v", "b"],
+        "b": ["b", "g", "y", "o", "r", "v"],
+        "v": ["v", "b", "g", "y", "o", "r"],
+    ]
+
     var characters = input.map { $0 }
 
     var result = ""
     var currentCharacter: Character = "r"
     while characters.isEmpty == false {
-        currentCharacter = characters.max {
-            let pathCombination0 = PathCombination(from: currentCharacter, to: $0)
-            let pathCombination1 = PathCombination(from: currentCharacter, to: $1)
-            return distanceMap[pathCombination0]! < distanceMap[pathCombination1]!
+        let nextCharacter = searchPriority[currentCharacter]!.first {
+            characters.contains($0)
         }!
+
+        currentCharacter = nextCharacter
         result += String(currentCharacter)
         let characterToRemoveIndex = characters.firstIndex(of: currentCharacter)
         characters.remove(at: characterToRemoveIndex!)
