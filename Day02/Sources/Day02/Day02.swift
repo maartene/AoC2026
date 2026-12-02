@@ -51,7 +51,7 @@ enum Color: Int {
         }
     }
 
-    static let searchPriority: [Color: [Color]] = [
+    private static let searchPriority: [Color: [Color]] = [
         .r: [.r, .v, .b, .g, .y, .o],
         .o: [.o, .r, .v, .b, .g, .y],
         .y: [.y, .o, .r, .v, .b, .g],
