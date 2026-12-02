@@ -11,4 +11,8 @@ import Testing
     ]) func part1_exampleInput(input: String, expectedDistance: Int) {
         #expect(part1(input) == expectedDistance)
     }
+
+    @Test func part1_actualInput() {
+        #expect(part1(input) == 3865)
+    }
 }
