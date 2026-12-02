@@ -36,7 +36,7 @@ func rearrange(_ input: String) -> [Color] {
     return result
 }
 
-enum Color {
+enum Color: Int {
     case r, o, y, g, b, v
 
     static func make(_ character: Character) -> Color? {
@@ -64,56 +64,13 @@ enum Color {
         Self.searchPriority[self, default: []]
     }
 
-    struct PathCombination: Hashable {
-        let from: Color
-        let to: Color
-    }
-
-    static let distanceMap = [
-        PathCombination(from: .r, to: .o): 1,
-        PathCombination(from: .r, to: .y): 2,
-        PathCombination(from: .r, to: .g): 3,
-        PathCombination(from: .r, to: .b): 4,
-        PathCombination(from: .r, to: .v): 5,
-        PathCombination(from: .r, to: .r): 6,
-
-        PathCombination(from: .o, to: .y): 1,
-        PathCombination(from: .o, to: .g): 2,
-        PathCombination(from: .o, to: .b): 3,
-        PathCombination(from: .o, to: .v): 4,
-        PathCombination(from: .o, to: .r): 5,
-        PathCombination(from: .o, to: .o): 6,
-
-        PathCombination(from: .y, to: .g): 1,
-        PathCombination(from: .y, to: .b): 2,
-        PathCombination(from: .y, to: .v): 3,
-        PathCombination(from: .y, to: .r): 4,
-        PathCombination(from: .y, to: .o): 5,
-        PathCombination(from: .y, to: .y): 6,
-
-        PathCombination(from: .g, to: .b): 1,
-        PathCombination(from: .g, to: .v): 2,
-        PathCombination(from: .g, to: .r): 3,
-        PathCombination(from: .g, to: .o): 4,
-        PathCombination(from: .g, to: .y): 5,
-        PathCombination(from: .g, to: .g): 6,
-
-        PathCombination(from: .b, to: .v): 1,
-        PathCombination(from: .b, to: .r): 2,
-        PathCombination(from: .b, to: .o): 3,
-        PathCombination(from: .b, to: .y): 4,
-        PathCombination(from: .b, to: .g): 5,
-        PathCombination(from: .b, to: .b): 6,
-
-        PathCombination(from: .v, to: .r): 1,
-        PathCombination(from: .v, to: .o): 2,
-        PathCombination(from: .v, to: .y): 3,
-        PathCombination(from: .v, to: .g): 4,
-        PathCombination(from: .v, to: .b): 5,
-        PathCombination(from: .v, to: .v): 6,
-    ]
-
     func distanceTo(_ color: Color) -> Int {
-        Self.distanceMap[PathCombination(from: self, to: color)]!
+        let difference = color.rawValue - self.rawValue
+
+        if difference <= 0 {
+            return difference + 6
+        } else {
+            return difference
+        }
     }
 }
