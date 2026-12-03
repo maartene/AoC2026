@@ -13,7 +13,7 @@ func part1(_ input: String) -> Int? {
 }
 
 func part2(_ input: String) -> Int? {
-    nil
+    countSquaresRotated(in: input)
 }
 
 func countSquares(in input: String) -> Int {
@@ -52,4 +52,37 @@ func testCellForSquare(_ coordinate: Vector, squareSize: Int, in map: Matrix<Boo
     let bottomRight = map[coordinate + Vector.up * squareSize + Vector.right * squareSize]
 
     return topLeft && topRight && bottomLeft && bottomRight
+}
+
+// MARK: Part 2
+func countSquaresRotated(in input: String) -> Int {
+    let trees = {
+        let cells = convertInputToMatrixOfCharacters(input)
+        var result = Set<Vector>()
+        for y in 0 ..< cells.count {
+            for x in 0 ..< cells[0].count {
+                if cells[y][x] == "#" {
+                    result.insert(Vector(x: x, y: y))
+                }
+            }
+        }
+        return result
+    }()
+
+    var result = Set<Set<Vector>>()
+    for tree1 in trees {
+        for tree2 in trees where tree1 != tree2 {
+            let offset = tree2 - tree1
+            let tree3 = tree1 + offset + Vector(x: -offset.y, y: offset.x)
+            let tree4 = tree1 + Vector(x: -offset.y, y: offset.x)
+            if trees.contains(tree3) && trees.contains(tree4) {
+                let matchSet = Set([
+                    tree1, tree2, tree3, tree4
+                ])
+                result.insert(matchSet)
+            }
+        }
+    }
+
+    return result.count
 }

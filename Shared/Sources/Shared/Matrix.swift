@@ -58,6 +58,17 @@ public struct Matrix<T> {
     public mutating func changeValue(at coord: Vector, to newValue: T) {
         cells[coord.y][coord.x] = newValue
     }
+
+    public func safeRetrieveValue(at coord: Vector) -> T? {
+        guard coord.x >= 0 &&
+                coord.x < width &&
+                coord.y >= 0 &&
+                coord.y < height else {
+            return nil
+                }
+
+        return self[coord]
+    }
 }
 
 extension Matrix: Equatable where T: Equatable {
