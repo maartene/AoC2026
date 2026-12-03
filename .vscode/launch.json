@@ -19,6 +19,26 @@
             "target": "Day03",
             "configuration": "release",
             "preLaunchTask": "swift: Build Release Day03 (Day03)"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:AoC2026}/Day04",
+            "name": "Debug Day04 (Day04)",
+            "target": "Day04",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug Day04 (Day04)"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:AoC2026}/Day04",
+            "name": "Release Day04 (Day04)",
+            "target": "Day04",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release Day04 (Day04)"
         }
     ]
 }

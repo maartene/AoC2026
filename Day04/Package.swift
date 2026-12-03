@@ -10,7 +10,7 @@ let package = Package(
     ],
     products: [
         // Products define the executables and libraries a package produces, making them visible to other packages.
-        .library(
+        .executable(
             name: "Day04",
             targets: ["Day04"]
         )
@@ -21,7 +21,7 @@ let package = Package(
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
         // Targets can depend on other targets in this package and products from dependencies.
-        .target(
+        .executableTarget(
             name: "Day04",
             dependencies: ["Shared"]
         ),
@@ -31,4 +31,3 @@ let package = Package(
         ),
     ]
 )
-
