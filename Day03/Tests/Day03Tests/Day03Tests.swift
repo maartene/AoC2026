@@ -11,7 +11,7 @@ import Testing
         .......
         """
 
-        #expect(countSquares(in: map) == 0)
+        #expect(countSquares(in: map, allowRotation: false) == 0)
     }
 
     @Test func `a map with only one square`() {
@@ -25,7 +25,7 @@ import Testing
         .#...#.
         """
 
-        #expect(countSquares(in: map) == 1)
+        #expect(countSquares(in: map, allowRotation: false) == 1)
     }
 
     @Test func `a map with trees without any squares`() {
@@ -39,7 +39,7 @@ import Testing
         .#...#.
         """
 
-        #expect(countSquares(in: map) == 0)
+        #expect(countSquares(in: map, allowRotation: false) == 0)
     }
 
     @Test func `a map with two squares`() {
@@ -52,7 +52,7 @@ import Testing
         ..##.
         """
 
-        #expect(countSquares(in: map) == 2)
+        #expect(countSquares(in: map, allowRotation: false) == 2)
     }
 }
 
@@ -90,7 +90,7 @@ import Testing
         ..#....
         """
     ]) func `these have one square`(map: String) {
-        #expect(countSquaresRotated(in: map) == 1)
+        #expect(countSquares(in: map, allowRotation: true) == 1)
     }
 
     @Test(arguments: [
@@ -113,7 +113,7 @@ import Testing
         ....#..
         """
     ]) func `these have six squares`(map: String) {
-        #expect(countSquaresRotated(in: map) == 6)
+        #expect(countSquares(in: map, allowRotation: true) == 6)
     }
 
     @Test func `five squares`() {
@@ -126,6 +126,6 @@ import Testing
         .##.#
         """
 
-        #expect(countSquaresRotated(in: map) == 5)
+        #expect(countSquares(in: map, allowRotation: true) == 5)
     }
 }
