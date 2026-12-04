@@ -1,3 +1,5 @@
+import Algorithms
+
 @main
 struct App {
     static func main() {
@@ -7,10 +9,92 @@ struct App {
 }
 
 func part1(_ input: String) -> Int? {
-    nil
-
+    minimumNumberOfInstructionsRequired(for: input)
 }
 
 func part2(_ input: String) -> Int? {
     nil
+}
+
+func minimumNumberOfInstructionsRequired(for input: String) -> Int {
+    let barcodes = input.split(separator: "\n")
+        .map { String($0) }
+
+    var result = 0
+
+    for i in 0 ..<  barcodes.count {
+        print("Processing barcode: \(i)/\(barcodes.count) (\(barcodes[i])) ")
+        result += minimumNumberOfInstructionsRequiredForBarcode( barcodes[i])
+    }
+
+    return result
+}
+
+func minimumNumberOfInstructionsRequiredForBarcode(_ barcode: String) -> Int {
+    let numberOfColors = numberOfDifferentColors(in: barcode)
+    if numberOfColors == 0 || numberOfColors == 1 {
+        return 1
+    }
+
+    return permutate(in: barcode)
+}
+
+func numberOfDifferentColors(in barcode: String) -> Int {
+    colorsInBarcode(in: barcode).count
+}
+
+func colorsInBarcode(in barcode: String) -> Set<Character> {
+    var set = Set(barcode.map { $0 } )
+    set.remove("?")
+    return set
+}
+
+func permutate(in barcode: String) -> Int {
+    let colorsInBarcode = colorsInBarcode(in: barcode)
+
+    for patternSize in 1 ..< barcode.count {
+        var patternsOfSize = createPatterns(of: patternSize, using: colorsInBarcode)
+
+        for pattern in patternsOfSize {
+            if matches(pattern: pattern, barcode: barcode) {
+                return patternSize
+            }
+        }
+    }
+
+    return barcode.count
+}
+
+func createPatterns(of size: Int, using colors: Set<Character>) -> [String] {
+    var palette = [Character]()
+    for color in colors {
+        for _ in 0 ..< size {
+            palette.append(color)
+        }
+    }
+
+    let patterns = palette.uniquePermutations(ofCount: size)
+        .map { String($0) }
+
+    return patterns
+}
+
+func matches(pattern: String, barcode: String) -> Bool {
+    let repeats = barcode.count / pattern.count
+
+    var checkString = pattern
+    for _ in 0 ..< repeats {
+        checkString.append(pattern)
+    }
+
+    let barcodeArray = barcode.map { $0 }
+    let checkStringArray = checkString.map { $0 }
+    for i in 0 ..< barcode.count {
+        if checkStringArray[i] != barcodeArray[i] &&
+            barcodeArray[i] != "?" {
+            return false
+        }
+    }
+
+    return true
 }
