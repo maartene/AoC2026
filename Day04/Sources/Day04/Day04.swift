@@ -65,6 +65,7 @@ func matchCharacter(at position: Int, barcodeArray: [Character], pattern: [Chara
         }
     } else if patternCharacter == barcodeCharachter || barcodeCharachter == "?" {
         // still good
+        
     } else {
         return false
     }
