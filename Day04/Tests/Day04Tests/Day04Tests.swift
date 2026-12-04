@@ -27,3 +27,26 @@ o??v???y
         #expect(minimumNumberOfInstructionsRequiredForBarcode(barcode) == expectedMinimumNumberOfInstructions)
     }
 }
+
+@Suite struct Day04SecondStarTests {
+    let exampleInput =
+    """
+    rro??
+    ?g
+    ?g???
+    ??r?????
+    ??g?
+    ??
+    yy?v?o
+    ???v
+    b?g??
+    ?y??v?or
+    ????r?o
+    ??
+    ?????
+    ?r??v?r
+    """
+    @Test func `minimal total number of instructions required for the example input`() {
+        #expect(minimumNumberOfInstructionsRequiredOneBigString(for: exampleInput) == 16)
+    }
+}
