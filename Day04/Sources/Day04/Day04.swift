@@ -51,13 +51,22 @@ func colorsInBarcode(in barcode: String) -> Set<Character> {
 
 func permutate(in barcode: String) -> Int {
     let colorsInBarcode = colorsInBarcode(in: barcode)
+    let barcodeArray = barcode.map { $0 }
 
-    for patternSize in 1 ..< barcode.count {
-        var patternsOfSize = createPatterns(of: patternSize, using: colorsInBarcode)
+    var queue = colorsInBarcode.filter {
+        barcodeArray.first == $0 || barcodeArray.first == "?"
+    }.map { String($0) }
 
-        for pattern in patternsOfSize {
-            if matches(pattern: pattern, barcode: barcode) {
-                return patternSize
+
+    while queue.isEmpty == false {
+        let pattern = queue.removeFirst()
+        if matches(pattern: pattern, barcode: barcode) {
+            return pattern.count
+        }
+
+        for color in colorsInBarcode {
+            if barcodeArray[pattern.count] == color || barcodeArray[pattern.count] == "?" {
+                queue.append(pattern + String(color))
             }
         }
     }

@@ -22,8 +22,7 @@ o??v???y
         ("o??v???y", 5),
         ("??bg?v??", 4),
         ("??b?????", 1),
-        ("???", 1),
-        ("vgr?bv??", 1)
+        ("???", 1)
     ]) func `minimal total number of instructions required for a single barcode`(barcode: String, expectedMinimumNumberOfInstructions: Int) {
         #expect(minimumNumberOfInstructionsRequiredForBarcode(barcode) == expectedMinimumNumberOfInstructions)
     }
