@@ -49,4 +49,15 @@ o??v???y
     @Test func `minimal total number of instructions required for the example input`() {
         #expect(minimumNumberOfInstructionsRequiredOneBigString(for: exampleInput) == 16)
     }
+
+    @Test(arguments: [
+        ("rgbrgbrgbr", 3),
+        ("?rv", 2),
+        ("o??v???y", 5),
+        ("??bg?v??", 4),
+        ("??b?????", 1),
+        ("???", 1)
+    ]) func `minimal total number of instructions required for a single barcode`(barcode: String, expectedMinimumNumberOfInstructions: Int) {
+        #expect(minimumNumberOfInstructionsRequiredOneBigString(for: barcode) == expectedMinimumNumberOfInstructions)
+    }
 }
