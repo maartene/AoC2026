@@ -47,3 +47,9 @@ let exampleInput = "[9] [*9] [/2] [1->9] [oct] [bksp]"
         #expect(sumAllPossibleValuesForAtMostThreeButtonPresses(in: exampleInput) == 4268)
     }
 }
+
+@Suite struct Day05SecondStarTests {
+    @Test func `the sum of all numbers that the example input can create is 35332647`() {
+        #expect(sumOfNumbersThatMicrowaveCanCreate(for: exampleInput) == 35332647)
+    }
+}

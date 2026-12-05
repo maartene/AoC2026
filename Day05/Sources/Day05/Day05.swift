@@ -39,6 +39,43 @@ func sumAllPossibleValuesForAtMostThreeButtonPresses(in input: String) -> Int {
     return result.reduce(0, +)
 }
 
+func sumOfNumbersThatMicrowaveCanCreate(for input: String) -> Int {
+    struct Entry: Hashable {
+        let displayValue: Int
+        let nextButton: Button
+    }
+
+    let buttons = inputToButtons(input)
+
+    var queue = buttons.map {
+        Entry(displayValue: 0, nextButton: $0)
+    }
+
+    var triedEntries = Set<Entry>()
+    var displayValuesFound = Set<Int>()
+
+    while queue.isEmpty == false {
+        let attempt = queue.removeFirst()
+        triedEntries.insert(attempt)
+
+        let attemptValue = pressButton(attempt.nextButton, value: attempt.displayValue)
+
+        displayValuesFound.insert(attemptValue)
+
+        if attemptValue != attempt.displayValue {
+            for button in buttons {
+                let entry = Entry(displayValue: attemptValue, nextButton: button)
+
+                if triedEntries.contains(entry) == false {
+                    queue.append(entry)
+                }
+            }
+        }
+    }
+
+    return displayValuesFound.reduce(0, +)
+}
+
 class Microwave {
     private(set) var display = 0
 
@@ -79,7 +116,7 @@ func permutationsOf3(_ buttons: [Button]) -> [[Button]] {
     return result
 }
 
-enum Button: Equatable {
+enum Button: Equatable, Hashable {
     case number(Int)
     case multiply(Int)
     case divide(Int)
