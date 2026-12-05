@@ -1,3 +1,6 @@
+import Foundation
+import Algorithms
+
 @main
 struct App {
     static func main() {
@@ -7,9 +10,148 @@ struct App {
 }
 
 func part1(_ input: String) -> Int? {
-    nil
+    sumAllPossibleValuesForAtMostThreeButtonPresses(in: input)
 }
 
 func part2(_ input: String) -> Int? {
     nil
+}
+
+func sumAllPossibleValuesForAtMostThreeButtonPresses(in input: String) -> Int {
+    let buttons = inputToButtons(input)
+
+
+    let permutationsOf1 = buttons.map { [$0] }
+    let permutationsOf2 = permutationsOf2(buttons)
+    let permutationsOf3 = permutationsOf3(buttons)
+
+    let permutations = permutationsOf1 + permutationsOf2 + permutationsOf3
+
+    var result = Set<Int>()
+
+    let microwave = Microwave()
+
+    for permutation in permutations {
+        microwave.press(permutation)
+        result.insert(microwave.display)
+        microwave.reset()
+    }
+    return result.reduce(0, +)
+}
+
+class Microwave {
+    private(set) var display = 0
+
+    func press(_ button: Button) {
+        switch button {
+        case .number(let number):
+            display *= 10
+            display += number
+        case .oct:
+            let string = String(display, radix: 8)
+            display = Int(string)!
+        case .bksp:
+            display /= 10
+        case .multiply(let number):
+            display *= number
+        case .divide(let number):
+            display /= number
+        case .replace(let number1, let number2):
+            var replaceString = String(display)
+            replaceString.replace("\(number1)", with: "\(number2)")
+            display = Int(replaceString)!
+        }
+    }
+
+    func press(_ buttons: [Button]) {
+        for button in buttons {
+            press(button)
+        }
+    }
+
+    func reset() {
+        display = 0
+    }
+}
+
+func permutationsOf2(_ buttons: [Button]) -> [[Button]] {
+    var result = [[Button]]()
+    for b1 in buttons {
+        for b2 in buttons {
+            result.append([b1, b2])
+        }
+    }
+    return result
+}
+
+func permutationsOf3(_ buttons: [Button]) -> [[Button]] {
+    var result = [[Button]]()
+    for b1 in buttons {
+        for b2 in buttons {
+            for b3 in buttons {
+                result.append([b1, b2, b3])
+            }
+        }
+    }
+    return result
+}
+
+enum Button: Equatable {
+    case number(Int)
+    case multiply(Int)
+    case divide(Int)
+    case oct
+    case replace(Int, Int)
+    case bksp
+
+    static func make(_ string: String) -> Button? {
+        var string = string
+        string.replace("[", with: "")
+        string.replace("]", with: "")
+
+
+        if string == "oct" {
+            return .oct
+        }
+
+        if string == "bksp" {
+            return .bksp
+        }
+
+
+        if string.contains("->") {
+            if let firstCharacter = string.first, let lastCharacter = string.last,
+            let firstNumber = Int(String(firstCharacter)), let lastNumber = Int(String(lastCharacter)) {
+                return .replace(firstNumber, lastNumber)
+            }
+        }
+
+        if string.contains("/") {
+            if let lastCharacter = string.last,
+               let number = Int(String(lastCharacter)) {
+                return .divide(number)
+            }
+        }
+
+        if string.contains("*") {
+            if let lastCharacter = string.last,
+               let number = Int(String(lastCharacter)) {
+                return .multiply(number)
+            }
+        }
+
+        if string.count == 1, let number = Int(string) {
+            return .number(number)
+        }
+
+        return nil
+    }
+}
+
+func inputToButtons(_ input: String) -> [Button] {
+    let inputs = input.split(separator: " ")
+        .map { String($0) }
+    return inputs.compactMap {
+        Button.make($0)
+    }
 }

@@ -53,7 +53,7 @@ let package = Package(
     ],
     products: [
         // Products define the executables and libraries a package produces, making them visible to other packages.
-        .library(
+        .executable(
             name: "Day$1",
             targets: ["Day$1"]
         )
@@ -64,7 +64,7 @@ let package = Package(
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
         // Targets can depend on other targets in this package and products from dependencies.
-        .target(
+        .executableTarget(
             name: "Day$1",
             dependencies: ["Shared"]
         ),
@@ -75,11 +75,35 @@ let package = Package(
     ]
 )
 
+# Voeg de basis executable toe
+cat <<EOT > Sources/Day$1/Day$1.swift
+import Shared
+
+@main
+struct App {
+    static func main() {
+        print("Part 1: ", part1(input) ?? "not implemented")
+        print("Part 2: ", part2(input) ?? "not implemented")
+    }
+}
+
+func part1(_ input: String) -> Int? {
+    nil
+}
+
+func part2(_ input: String) -> Int? {
+    nil
+}
+
 EOT
 echo "✅ Successfully added sample test"
 
 echo ""
-touch Sources/Day$1/Input.swift
+cat <<EOT > Sources/Day$1/Input.swift
+let input = 
+"""
+"""
+EOT
 echo "✅ Successfully created empty Input.swift file"
 
 echo ""
