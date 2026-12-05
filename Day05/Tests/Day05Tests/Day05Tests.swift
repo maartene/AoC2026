@@ -1,15 +1,9 @@
 import Testing
 @testable import Day05
 
-@Test func example() async throws {
-    // Write your test here and use APIs like `#expect(...)` to check expected conditions.
-    // Swift Testing Documentation
-    // https://developer.apple.com/documentation/testing
-}
+let exampleInput = "[9] [*9] [/2] [1->9] [oct] [bksp]"
 
 @Suite struct Day05FirstStarTests {
-    let exampleInput = "[9] [*9] [/2] [1->9] [oct] [bksp]"
-
     @Test func `the microwave starts with value 0`() {
         let microwave = Microwave()
 

@@ -43,24 +43,7 @@ class Microwave {
     private(set) var display = 0
 
     func press(_ button: Button) {
-        switch button {
-        case .number(let number):
-            display *= 10
-            display += number
-        case .oct:
-            let string = String(display, radix: 8)
-            display = Int(string)!
-        case .bksp:
-            display /= 10
-        case .multiply(let number):
-            display *= number
-        case .divide(let number):
-            display /= number
-        case .replace(let number1, let number2):
-            var replaceString = String(display)
-            replaceString.replace("\(number1)", with: "\(number2)")
-            display = Int(replaceString)!
-        }
+        display = pressButton(button, value: display)
     }
 
     func press(_ buttons: [Button]) {
@@ -153,5 +136,33 @@ func inputToButtons(_ input: String) -> [Button] {
         .map { String($0) }
     return inputs.compactMap {
         Button.make($0)
+    }
+}
+
+func pressButton(_ button: Button, value: Int) -> Int {
+    var display = value
+    switch button {
+    case .number(let number):
+        display *= 10
+        display += number
+    case .oct:
+        let string = String(display, radix: 8)
+        display = Int(string)!
+    case .bksp:
+        display /= 10
+    case .multiply(let number):
+        display *= number
+    case .divide(let number):
+        display /= number
+    case .replace(let number1, let number2):
+        var replaceString = String(display)
+        replaceString.replace("\(number1)", with: "\(number2)")
+        display = Int(replaceString)!
+    }
+
+    if display > 9999 {
+        return value
+    } else {
+        return display
     }
 }
