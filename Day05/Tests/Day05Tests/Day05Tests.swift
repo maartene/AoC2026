@@ -18,7 +18,7 @@ let exampleInput = "[9] [*9] [/2] [1->9] [oct] [bksp]"
     }
 
     @Test func `input [9] sets value 9 to the display`() {
-        #expect(pressButton(.number(9), value: 0) == 9)
+        #expect(pressButton(.number(9), startValue: 0) == 9)
     }
 
     @Test(arguments: [
@@ -37,5 +37,10 @@ let exampleInput = "[9] [*9] [/2] [1->9] [oct] [bksp]"
 @Suite struct Day05SecondStarTests {
     @Test func `the sum of all numbers that the example input can create is 35332647`() {
         #expect(sumOfNumbersThatMicrowaveCanCreate(for: exampleInput) == 35332647)
+    }
+
+    @Test func `a microvate that can create every number`() {
+        let crazyMachine = "[1] [2] [3] [4] [5] [6] [7] [8] [9] [0]"
+        #expect(sumOfNumbersThatMicrowaveCanCreate(for: crazyMachine) == 49986000)
     }
 }

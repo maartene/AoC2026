@@ -124,3 +124,28 @@ public func pow(_ base: Int, _ exponent: Int) -> Int {
     }
     return result
 }
+
+/// creates permutations of the `values` passed in, up to length `count`
+/// with repalcement (while putting back values). I.e. every round allows all values to be added
+/// contract with Swift Algorithms `permutations` which does not put values
+/// back. I.e. it only selects every value once.
+///
+/// NOTE: the same sequence may be added to the result more than once
+public func permutationsWithReplacement<T>(of count: Int, values: [T]) -> [[T]] {
+    return addPermutationsWithReplacement(values: values, to: [[]], count: count)
+
+    func addPermutationsWithReplacement(values: [T], to sequences: [[T]], count: Int) -> [[T]] {
+        if count == 0 {
+            return sequences
+        }
+
+        var result = sequences
+        for sequence in sequences {
+            for value in values {
+                result.append(sequence + [value])
+            }
+        }
+
+        return addPermutationsWithReplacement(values: values, to: result, count: count - 1)
+    }
+}
