@@ -126,7 +126,7 @@ public func pow(_ base: Int, _ exponent: Int) -> Int {
 }
 
 /// creates permutations of the `values` passed in, up to length `count`
-/// with repalcement (while putting back values). I.e. every round allows all values to be added
+/// with replacement (while putting back values). I.e. every round allows all values to be added
 /// contract with Swift Algorithms `permutations` which does not put values
 /// back. I.e. it only selects every value once.
 ///
