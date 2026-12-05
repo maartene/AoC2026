@@ -14,7 +14,7 @@ func part1(_ input: String) -> Int? {
 }
 
 func part2(_ input: String) -> Int? {
-    nil
+    sumOfNumbersThatMicrowaveCanCreate(for: input)
 }
 
 func sumAllPossibleValuesForAtMostThreeButtonPresses(in input: String) -> Int {
@@ -54,13 +54,22 @@ func sumOfNumbersThatMicrowaveCanCreate(for input: String) -> Int {
     var triedEntries = Set<Entry>()
     var displayValuesFound = Set<Int>()
 
+    var attempts = 0
     while queue.isEmpty == false {
+        attempts += 1
+        if attempts % 10000 == 0{
+            print("Attempt: \(attempts). Queue length: \(queue.count), Display values found: \(displayValuesFound.count)")
+        }
         let attempt = queue.removeFirst()
         triedEntries.insert(attempt)
 
         let attemptValue = pressButton(attempt.nextButton, value: attempt.displayValue)
 
         displayValuesFound.insert(attemptValue)
+
+        if displayValuesFound.count == 9999 {
+            return displayValuesFound.reduce(0, +)
+        }
 
         if attemptValue != attempt.displayValue {
             for button in buttons {
