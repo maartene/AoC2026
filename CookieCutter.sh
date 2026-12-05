@@ -75,6 +75,8 @@ let package = Package(
     ]
 )
 
+EOT
+
 # Voeg de basis executable toe
 cat <<EOT > Sources/Day$1/Day$1.swift
 import Shared
