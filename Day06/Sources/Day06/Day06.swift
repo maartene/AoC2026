@@ -144,10 +144,3 @@ func distanceBetween(start: Int, destination: Int, connections: Set<Set<Int>>, d
 
     return nil
 }
-
-
-extension Vector {
-    func manhattanDistance(_ other: Vector) -> Int {
-        abs(other.x - x) + abs(other.y - y)
-    }
-}

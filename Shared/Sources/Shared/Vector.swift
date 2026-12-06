@@ -63,6 +63,10 @@ public struct Vector {
         return vector.length
     }
 
+    public func manhattanDistance(_ other: Vector) -> Int {
+        abs(other.x - x) + abs(other.y - y)
+    }
+
     public static func += (lhs: inout Vector, rhs: Vector) {
         lhs = lhs + rhs
     }

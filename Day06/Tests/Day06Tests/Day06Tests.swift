@@ -34,7 +34,7 @@ let exampleInput =
                                  light1: Vector(x: 11, y: 20),
                                  light2: Vector(x: 10, y: 22),
                                  light3: Vector(x: 12, y: 20),
-                                 in: exampleInput) == Vector(x: 12, y: 22))
+                                 in: exampleInput) == [Vector(x: 12, y: 22)])
     }
 
     
