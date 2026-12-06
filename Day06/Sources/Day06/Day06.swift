@@ -4,7 +4,8 @@ import Shared
 struct App {
     static func main() {
         print("Part 1: ", part1(input) ?? "not implemented") // 1252
-        print("Part 2: its one of these: ", part2(input) ?? "nothing found")
+        print("=========================")
+        print("Part 2: ", part2(input) ?? "nothing found")
     }
 }
 
@@ -87,38 +88,64 @@ func connectionsToNeighbours(_ connections: Set<Set<Int>>) -> [Int: Set<Int>] {
 func coordinateOfLamp(_ lamp: Int, light1: Vector, light2: Vector, light3: Vector, in input: String) -> Vector? {
     let connections = inputToConnections(input)
     let neighbours = connectionsToNeighbours(connections)
-    let anotherLight = 5
 
-    let potentialCoordinatesOfTargetLight = potentialCoordinatesOfLamp(lamp, light1: light1, light2: light2, light3: light3, in: input)
+    let potentialPositions = potentialCoordinatesOfLamp(lamp, light1: light1, light2: light2, light3: light3, in: input)
+    if potentialPositions.count == 1 {
+        return potentialPositions.first
+    }
 
-    let potentialCoordinatesOfAnotherLamp = potentialCoordinatesOfLamp(anotherLight, light1: light1, light2: light2, light3: light3, in: input)
+    print("More than one coordinate candidate. Need to refine further.")
 
-    let distanceBetweenTargetAndAnother = distanceBetween(start: lamp, destination: anotherLight, neighbours: neighbours)
+    let lights = Set(neighbours.keys)
 
-    var matches = Set<Vector>()
-    for potentialCoordinateOfTargetLight in potentialCoordinatesOfTargetLight {
-        for potentialCoordinateOfAnotherLamp in potentialCoordinatesOfAnotherLamp {
-            if potentialCoordinateOfTargetLight.manhattanDistance(potentialCoordinateOfAnotherLamp) == distanceBetweenTargetAndAnother {
-                matches.insert(potentialCoordinateOfTargetLight)
-            }
+    print("First, find a couple of lights that can only have one position")
+    var singlePositionLights = [Int: Vector]()
+    var lightCount = 0
+    for light in lights {
+        lightCount += 1
+        print("Processing light \(lightCount) of \(lights.count)")
+        let potentialCoordinates = potentialCoordinatesOfLamp(light, light1: light1, light2: light2, light3: light3, in: input)
+        if potentialCoordinates.count == 1 {
+            print("Found a light with only one position: \(light)")
+            singlePositionLights[light] = potentialCoordinates.first!
+        }
+
+        if singlePositionLights.count > 10 {
+            break
         }
     }
 
-    print(matches)
+    print("Now use these fixed position lights together with the ones we know of to better triangulate")
+    var fixedLights: [Int: Vector] = [
+        1: light1,
+        2: light2,
+        3: light3
+    ]
+    fixedLights.merge(singlePositionLights, uniquingKeysWith: { v1, v2 in v2 })
+    let refinedPotentialPositions = potentialCoordinatesOfLamp(lamp, lights: fixedLights, in: input)
 
-    return matches.first
-
+    return refinedPotentialPositions.first
 }
 
 func potentialCoordinatesOfLamp(_ lamp: Int, light1: Vector, light2: Vector, light3: Vector, in input: String) -> Set<Vector> {
+    potentialCoordinatesOfLamp(
+        lamp,
+        lights: [
+            1: light1,
+            2: light2,
+            3: light3
+        ],
+        in: input)
+}
+
+func potentialCoordinatesOfLamp(_ lamp: Int, lights: [Int: Vector], in input: String) -> Set<Vector> {
     let connections = inputToConnections(input)
     let neighbours = connectionsToNeighbours(connections)
 
-    let fixedLightsDistances: [(lightIndex: Int, lightPosition: Vector, distance: Int)] = [
-        (1, light1, distanceBetween(start: lamp, destination: 1, neighbours: neighbours)!),
-        (2, light2, distanceBetween(start: lamp, destination: 2, neighbours: neighbours)!),
-        (3, light3, distanceBetween(start: lamp, destination: 3, neighbours: neighbours)!)
-    ]
+    var fixedLightsDistances = [(lightIndex: Int, lightPosition: Vector, distance: Int)]()
+    for light in lights {
+        fixedLightsDistances.append((lightIndex: light.key, lightPosition: light.value, distance: distanceBetween(start: lamp, destination: light.key, neighbours: neighbours)!))
+    }
 
     let coordinateValues = (0 ... 200).map { $0 }
     let coordinates = permutationsWithReplacement(of: 2, values: coordinateValues)
@@ -137,10 +164,6 @@ func potentialCoordinatesOfLamp(_ lamp: Int, light1: Vector, light2: Vector, lig
             potentialMatches.insert(coordinate)
         }
     }
-    //print(potentialMatches)
-
-
-
     return potentialMatches
 }
 

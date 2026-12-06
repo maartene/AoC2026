@@ -35,5 +35,11 @@ let exampleInput =
                                  in: exampleInput) == Vector(x: 12, y: 22))
     }
 
-    
+    @Test func `the coordinate of lamp 2026 should be `() {
+        #expect(coordinateOfLamp(2026,
+                                 light1: Vector(x: 47, y: 30),
+                                 light2: Vector(x: 29, y: 59),
+                                 light3: Vector(x: 56, y: 35),
+                                 in: input) == Vector(x: 42, y: 40))
+    }
 }
