@@ -26,11 +26,13 @@ func lampWithShortestTotalDistanceToAllOthers(_ input: String) -> Int {
     let lamps = Set(connections.flatMap { $0 } )
     print("Found \(lamps.count) lamps")
 
+    let neighbours = connectionsToNeighbours(connections)
+
     var lightCount = 0
     let distances = lamps.map { light in
         lightCount += 1
         print("Processing light \(lightCount) of \(lamps.count)")
-        let distanceMap = distanceMapForLight(light, in: connections)
+        let distanceMap = distanceMapForLight(light, using: neighbours)
         return (light, distanceMap.reduce(0, +))
     }
 
@@ -39,13 +41,7 @@ func lampWithShortestTotalDistanceToAllOthers(_ input: String) -> Int {
     }!.0
 }
 
-func distanceMapForLight(_ light: Int, in connections: Set<Set<Int>>) -> [Int] {
-    func neighbours(of lamp: Int, in connections: Set<Set<Int>>) -> [Int] {
-        let neighbourConnections = connections.filter { $0.contains(lamp) }
-        return neighbourConnections.flatMap { $0 }
-            .filter { $0 != lamp }
-    }
-
+func distanceMapForLight(_ light: Int, using neighbours: [Int: Set<Int>]) -> [Int] {
     var map = [Int: Int]()
 
     var queue = [(light, 0)]
@@ -53,7 +49,7 @@ func distanceMapForLight(_ light: Int, in connections: Set<Set<Int>>) -> [Int] {
     while queue.isEmpty == false {
         let (currentLight, distance) = queue.removeFirst()
 
-        for neighbour in neighbours(of: currentLight, in: connections) where visited.contains(neighbour) == false {
+        for neighbour in neighbours[currentLight, default: []] where visited.contains(neighbour) == false {
             visited.insert(neighbour)
             map[neighbour] = distance + 1
             queue.append((neighbour, distance + 1))
@@ -61,6 +57,30 @@ func distanceMapForLight(_ light: Int, in connections: Set<Set<Int>>) -> [Int] {
     }
 
     return map.values.map { $0 }
+}
+
+func connectionsToNeighbours(_ connections: Set<Set<Int>>) -> [Int: Set<Int>] {
+    var result = [Int: Set<Int>]()
+    for connection in connections {
+        let permutations = permutationsWithReplacement(of: 2, values: Array(connection))
+        for permutation in permutations where permutation.count == 2 {
+            if var existingEntry = result[permutation[0]] {
+                existingEntry.insert(permutation[1])
+                result[permutation[0]] = existingEntry
+            } else {
+                result[permutation[0]] = Set([permutation[1]])
+            }
+
+            if var existingEntry = result[permutation[1]] {
+                existingEntry.insert(permutation[0])
+                result[permutation[1]] = existingEntry
+            } else {
+                result[permutation[1]] = Set([permutation[0]])
+            }
+        }
+    }
+
+    return result
 }
 
 func coordinateOfLamp(_ lamp: Int, light1: Vector, light2: Vector, light3: Vector, in input: String) -> [Vector] {
