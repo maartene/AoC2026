@@ -3,8 +3,8 @@ import Shared
 @main
 struct App {
     static func main() {
-        //print("Part 1: ", part1(input) ?? "not implemented") // 1252
-        print("Part 2: its one of these: ", part2(input))
+        print("Part 1: ", part1(input) ?? "not implemented") // 1252
+        print("Part 2: its one of these: ", part2(input) ?? "nothing found")
     }
 }
 
@@ -114,15 +114,11 @@ func potentialCoordinatesOfLamp(_ lamp: Int, light1: Vector, light2: Vector, lig
     let connections = inputToConnections(input)
     let neighbours = connectionsToNeighbours(connections)
 
-    let fixedLights = [
-        (1, light1),
-        (2, light2),
-        (3, light3)
+    let fixedLightsDistances: [(lightIndex: Int, lightPosition: Vector, distance: Int)] = [
+        (1, light1, distanceBetween(start: lamp, destination: 1, neighbours: neighbours)!),
+        (2, light2, distanceBetween(start: lamp, destination: 2, neighbours: neighbours)!),
+        (3, light3, distanceBetween(start: lamp, destination: 3, neighbours: neighbours)!)
     ]
-
-    let fixedLightDistances = fixedLights.map { light in
-        (light.0, light.1, distanceBetween(start: lamp, destination: light.0, neighbours: neighbours))
-    }
 
     let coordinateValues = (0 ... 200).map { $0 }
     let coordinates = permutationsWithReplacement(of: 2, values: coordinateValues)
@@ -135,8 +131,8 @@ func potentialCoordinatesOfLamp(_ lamp: Int, light1: Vector, light2: Vector, lig
 
     var potentialMatches = Set<Vector>()
     for coordinate in coordinates {
-        if fixedLightDistances.allSatisfy( { light in
-            coordinate.manhattanDistance(light.1) == light.2
+        if fixedLightsDistances.allSatisfy( { light in
+            coordinate.manhattanDistance(light.lightPosition) == light.distance
         }) {
             potentialMatches.insert(coordinate)
         }
