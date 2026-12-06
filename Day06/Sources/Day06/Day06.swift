@@ -89,42 +89,28 @@ func coordinateOfLamp(_ lamp: Int, light1: Vector, light2: Vector, light3: Vecto
     let connections = inputToConnections(input)
     let neighbours = connectionsToNeighbours(connections)
 
-    let potentialPositions = potentialCoordinatesOfLamp(lamp, light1: light1, light2: light2, light3: light3, in: input)
-    if potentialPositions.count == 1 {
-        return potentialPositions.first
-    }
+    var potentialPositions = potentialCoordinatesOfLamp(lamp, light1: light1, light2: light2, light3: light3, in: input)
+    var lights = Set(neighbours.keys)
 
-    print("More than one coordinate candidate. Need to refine further.")
-
-    let lights = Set(neighbours.keys)
-
-    print("First, find a couple of lights that can only have one position")
-    var singlePositionLights = [Int: Vector]()
-    var lightCount = 0
-    for light in lights {
-        lightCount += 1
-        print("Processing light \(lightCount) of \(lights.count)")
-        let potentialCoordinates = potentialCoordinatesOfLamp(light, light1: light1, light2: light2, light3: light3, in: input)
-        if potentialCoordinates.count == 1 {
-            print("Found a light with only one position: \(light)")
-            singlePositionLights[light] = potentialCoordinates.first!
-        }
-
-        if singlePositionLights.count > 10 {
-            break
-        }
-    }
-
-    print("Now use these fixed position lights together with the ones we know of to better triangulate")
     var fixedLights: [Int: Vector] = [
         1: light1,
         2: light2,
         3: light3
     ]
-    fixedLights.merge(singlePositionLights, uniquingKeysWith: { v1, v2 in v2 })
-    let refinedPotentialPositions = potentialCoordinatesOfLamp(lamp, lights: fixedLights, in: input)
 
-    return refinedPotentialPositions.first
+    while potentialPositions.count > 1 && lights.isEmpty == false {
+        let light = lights.removeFirst()
+
+        let potentialCoordinatesForLight = potentialCoordinatesOfLamp(light, light1: light1, light2: light2, light3: light3, in: input)
+        if potentialCoordinatesForLight.count == 1 {
+            print("Found a light with only one position: \(light)")
+            fixedLights[light] = potentialCoordinatesForLight.first!
+        }
+
+        potentialPositions = potentialCoordinatesOfLamp(lamp, lights: fixedLights, in: input)
+    }
+
+    return potentialPositions.first
 }
 
 func potentialCoordinatesOfLamp(_ lamp: Int, light1: Vector, light2: Vector, light3: Vector, in input: String) -> Set<Vector> {
