@@ -20,7 +20,8 @@ let exampleInput =
 
     @Test func `an actual distance`() {
         let connections = inputToConnections(input)
-        #expect(distanceBetween(start: 1297, destination: 941, connections: connections) == 29)
+        let neighbours = connectionsToNeighbours(connections)
+        #expect(distanceBetween(start: 1297, destination: 941, neighbours: neighbours) == 29)
     }
 }
 
@@ -31,7 +32,7 @@ let exampleInput =
                                  light1: Vector(x: 11, y: 20),
                                  light2: Vector(x: 10, y: 22),
                                  light3: Vector(x: 12, y: 20),
-                                 in: exampleInput) == [Vector(x: 12, y: 22)])
+                                 in: exampleInput) == Vector(x: 12, y: 22))
     }
 
     

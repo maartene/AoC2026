@@ -3,7 +3,7 @@ import Shared
 @main
 struct App {
     static func main() {
-        print("Part 1: ", part1(input) ?? "not implemented") // 1252
+        //print("Part 1: ", part1(input) ?? "not implemented") // 1252
         print("Part 2: its one of these: ", part2(input))
     }
 }
@@ -12,7 +12,7 @@ func part1(_ input: String) -> Int? {
     lampWithShortestTotalDistanceToAllOthers(input)
 }
 
-func part2(_ input: String) -> [Vector] {
+func part2(_ input: String) -> Vector? {
     coordinateOfLamp(2026,
                      light1: Vector(x: 47, y: 30),
                      light2: Vector(x: 29, y: 59),
@@ -26,6 +26,7 @@ func lampWithShortestTotalDistanceToAllOthers(_ input: String) -> Int {
     let lamps = Set(connections.flatMap { $0 } )
     print("Found \(lamps.count) lamps")
 
+    // create a bi-directional map from every light to every neighbour light
     let neighbours = connectionsToNeighbours(connections)
 
     var lightCount = 0
@@ -83,13 +84,45 @@ func connectionsToNeighbours(_ connections: Set<Set<Int>>) -> [Int: Set<Int>] {
     return result
 }
 
-func coordinateOfLamp(_ lamp: Int, light1: Vector, light2: Vector, light3: Vector, in input: String) -> [Vector] {
+func coordinateOfLamp(_ lamp: Int, light1: Vector, light2: Vector, light3: Vector, in input: String) -> Vector? {
     let connections = inputToConnections(input)
-    var distances = [Set<Int>: Int]()
+    let neighbours = connectionsToNeighbours(connections)
+    let anotherLight = 5
 
-    let distanceToLight1 = distanceBetween(start: lamp, destination: 1, connections: connections)
-    let distanceToLight2 = distanceBetween(start: lamp, destination: 2, connections: connections)
-    let distanceToLight3 = distanceBetween(start: lamp, destination: 3, connections: connections)
+    let potentialCoordinatesOfTargetLight = potentialCoordinatesOfLamp(lamp, light1: light1, light2: light2, light3: light3, in: input)
+
+    let potentialCoordinatesOfAnotherLamp = potentialCoordinatesOfLamp(anotherLight, light1: light1, light2: light2, light3: light3, in: input)
+
+    let distanceBetweenTargetAndAnother = distanceBetween(start: lamp, destination: anotherLight, neighbours: neighbours)
+
+    var matches = Set<Vector>()
+    for potentialCoordinateOfTargetLight in potentialCoordinatesOfTargetLight {
+        for potentialCoordinateOfAnotherLamp in potentialCoordinatesOfAnotherLamp {
+            if potentialCoordinateOfTargetLight.manhattanDistance(potentialCoordinateOfAnotherLamp) == distanceBetweenTargetAndAnother {
+                matches.insert(potentialCoordinateOfTargetLight)
+            }
+        }
+    }
+
+    print(matches)
+
+    return matches.first
+
+}
+
+func potentialCoordinatesOfLamp(_ lamp: Int, light1: Vector, light2: Vector, light3: Vector, in input: String) -> Set<Vector> {
+    let connections = inputToConnections(input)
+    let neighbours = connectionsToNeighbours(connections)
+
+    let fixedLights = [
+        (1, light1),
+        (2, light2),
+        (3, light3)
+    ]
+
+    let fixedLightDistances = fixedLights.map { light in
+        (light.0, light.1, distanceBetween(start: lamp, destination: light.0, neighbours: neighbours))
+    }
 
     let coordinateValues = (0 ... 200).map { $0 }
     let coordinates = permutationsWithReplacement(of: 2, values: coordinateValues)
@@ -100,17 +133,19 @@ func coordinateOfLamp(_ lamp: Int, light1: Vector, light2: Vector, light3: Vecto
             return nil
         }
 
-    var matches = Set<Vector>()
+    var potentialMatches = Set<Vector>()
     for coordinate in coordinates {
-        if coordinate.manhattanDistance(light1) == distanceToLight1 &&
-            coordinate.manhattanDistance(light2) == distanceToLight2 &&
-            coordinate.manhattanDistance(light3) == distanceToLight3
-        {
-            matches.insert(coordinate)
+        if fixedLightDistances.allSatisfy( { light in
+            coordinate.manhattanDistance(light.1) == light.2
+        }) {
+            potentialMatches.insert(coordinate)
         }
     }
+    //print(potentialMatches)
 
-    return Array(matches)
+
+
+    return potentialMatches
 }
 
 // Tried: [(37,35), (43,41), (44,42), (45,43), (46,44), (39,37), (40,38), (41,39), (47,45),
@@ -135,12 +170,7 @@ func inputToConnections(_ input: String) -> Set<Set<Int>> {
     return result
 }
 
-func distanceBetween(start: Int, destination: Int, connections: Set<Set<Int>>) -> Int? {
-    func neighbours(of lamp: Int, in connections: Set<Set<Int>>) -> [Int] {
-        let neighbourConnections = connections.filter { $0.contains(lamp) }
-        return neighbourConnections.flatMap { $0 }
-            .filter { $0 != lamp }
-    }
+func distanceBetween(start: Int, destination: Int, neighbours: [Int: Set<Int>]) -> Int? {
     var queue = [(start, 0)]
     var visited = Set<Int>()
 
@@ -151,7 +181,7 @@ func distanceBetween(start: Int, destination: Int, connections: Set<Set<Int>>) -
             return distance
         }
 
-        for neighbour in neighbours(of: currentLamp, in: connections) {
+        for neighbour in neighbours[currentLamp, default: []] {
             if visited.contains(neighbour) == false {
                 visited.insert(neighbour)
                 let entry = (neighbour, distance + 1)
