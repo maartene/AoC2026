@@ -3,14 +3,13 @@ import Shared
 @main
 struct App {
     static func main() {
-        print("Part 1: ", part1(input) ?? "not implemented")
+        print("Part 1: ", part1(input) ?? "not implemented") // 1252
         print("Part 2: its one of these: ", part2(input))
     }
 }
 
 func part1(_ input: String) -> Int? {
-    //lampWithShortestTotalDistanceToAllOthers(input)
-    return nil
+    lampWithShortestTotalDistanceToAllOthers(input)
 }
 
 func part2(_ input: String) -> [Vector] {
@@ -26,28 +25,51 @@ func lampWithShortestTotalDistanceToAllOthers(_ input: String) -> Int {
     print("Found \(connections.count) connections")
     let lamps = Set(connections.flatMap { $0 } )
     print("Found \(lamps.count) lamps")
-    let distances = distances(connections: connections, lamps: lamps)
 
-    var totalDistancesToAllOtherLamps = [Int: Int]()
-    for lamp in lamps {
-        let distancesForLamp = distances.filter { $0.key.contains(lamp) }
-            .values
-            .compactMap { $0 }
-        totalDistancesToAllOtherLamps[lamp] = distancesForLamp.reduce(0, +)
+    var lightCount = 0
+    let distances = lamps.map { light in
+        lightCount += 1
+        print("Processing light \(lightCount) of \(lamps.count)")
+        let distanceMap = distanceMapForLight(light, in: connections)
+        return (light, distanceMap.reduce(0, +))
     }
 
-    return totalDistancesToAllOtherLamps.min {
-        $0.value < $1.value
-    }!.key
+    return distances.min {
+        $0.1 < $1.1
+    }!.0
+}
+
+func distanceMapForLight(_ light: Int, in connections: Set<Set<Int>>) -> [Int] {
+    func neighbours(of lamp: Int, in connections: Set<Set<Int>>) -> [Int] {
+        let neighbourConnections = connections.filter { $0.contains(lamp) }
+        return neighbourConnections.flatMap { $0 }
+            .filter { $0 != lamp }
+    }
+
+    var map = [Int: Int]()
+
+    var queue = [(light, 0)]
+    var visited = Set<Int>()
+    while queue.isEmpty == false {
+        let (currentLight, distance) = queue.removeFirst()
+
+        for neighbour in neighbours(of: currentLight, in: connections) where visited.contains(neighbour) == false {
+            visited.insert(neighbour)
+            map[neighbour] = distance + 1
+            queue.append((neighbour, distance + 1))
+        }
+    }
+
+    return map.values.map { $0 }
 }
 
 func coordinateOfLamp(_ lamp: Int, light1: Vector, light2: Vector, light3: Vector, in input: String) -> [Vector] {
     let connections = inputToConnections(input)
     var distances = [Set<Int>: Int]()
 
-    let distanceToLight1 = distanceBetween(start: lamp, destination: 1, connections: connections, distances: &distances)
-    let distanceToLight2 = distanceBetween(start: lamp, destination: 2, connections: connections, distances: &distances)
-    let distanceToLight3 = distanceBetween(start: lamp, destination: 3, connections: connections, distances: &distances)
+    let distanceToLight1 = distanceBetween(start: lamp, destination: 1, connections: connections)
+    let distanceToLight2 = distanceBetween(start: lamp, destination: 2, connections: connections)
+    let distanceToLight3 = distanceBetween(start: lamp, destination: 3, connections: connections)
 
     let coordinateValues = (0 ... 200).map { $0 }
     let coordinates = permutationsWithReplacement(of: 2, values: coordinateValues)
@@ -93,41 +115,17 @@ func inputToConnections(_ input: String) -> Set<Set<Int>> {
     return result
 }
 
-func distances(connections: Set<Set<Int>>, lamps: Set<Int>) -> [Set<Int>: Int] {
-    var result = [Set<Int>: Int]()
-    var lampCount = 0
-    for lamp in lamps {
-        lampCount += 1
-        print("Calculating distances for lamp: \(lampCount) of \(lamps.count)")
-        for otherLamp in lamps where lamp != otherLamp {
-            //print("Calculating distance for lamp: \(lamp) to \(otherLamp)")
-            let connection = Set([lamp, otherLamp])
-            if result[connection] == nil {
-                result[connection] = distanceBetween(start: lamp, destination: otherLamp, connections: connections, distances: &result)
-            }
-        }
-    }
-
-    return result
-}
-
-func distanceBetween(start: Int, destination: Int, connections: Set<Set<Int>>, distances: inout [Set<Int>: Int]) -> Int? {
+func distanceBetween(start: Int, destination: Int, connections: Set<Set<Int>>) -> Int? {
     func neighbours(of lamp: Int, in connections: Set<Set<Int>>) -> [Int] {
         let neighbourConnections = connections.filter { $0.contains(lamp) }
         return neighbourConnections.flatMap { $0 }
             .filter { $0 != lamp }
     }
-
-    if let distance = distances[Set([start, destination])] {
-        return distance
-    }
-
     var queue = [(start, 0)]
     var visited = Set<Int>()
 
     while queue.isEmpty == false {
         let (currentLamp, distance) = queue.removeFirst()
-        distances[Set([start, currentLamp])] = distance
 
         if currentLamp == destination {
             return distance

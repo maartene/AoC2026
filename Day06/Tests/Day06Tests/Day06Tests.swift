@@ -19,11 +19,8 @@ let exampleInput =
     }
 
     @Test func `an actual distance`() {
-
         let connections = inputToConnections(input)
-
-        var distances = [Set<Int>: Int]()
-        _ = distanceBetween(start: 1297, destination: 941, connections: connections, distances: &distances)
+        #expect(distanceBetween(start: 1297, destination: 941, connections: connections) == 29)
     }
 }
 
