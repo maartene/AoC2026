@@ -1,4 +1,5 @@
 import Testing
+import Shared
 @testable import Day06
 
 let exampleInput =
@@ -22,6 +23,19 @@ let exampleInput =
         let connections = inputToConnections(input)
 
         var distances = [Set<Int>: Int]()
-        distanceBetween(start: 1297, destination: 941, connections: connections, distances: &distances)
+        _ = distanceBetween(start: 1297, destination: 941, connections: connections, distances: &distances)
     }
+}
+
+
+@Suite struct Day06SecondStarTests {
+    @Test func `the coordinate of lamp 7 should be `() {
+        #expect(coordinateOfLamp(7,
+                                 light1: Vector(x: 11, y: 20),
+                                 light2: Vector(x: 10, y: 22),
+                                 light3: Vector(x: 12, y: 20),
+                                 in: exampleInput) == Vector(x: 12, y: 22))
+    }
+
+    
 }
