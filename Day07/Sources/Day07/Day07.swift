@@ -163,11 +163,6 @@ struct Instruction: Hashable {
         case .between(let v1, let v2): return [resultKey, v1, v2]
         }
     }
-
-    func unknowns(memory: [String: Vector]) -> Int {
-        let knownCount = relatedKeys.count { memory.keys.contains($0) }
-        return relatedKeys.count - knownCount
-    }
 }
 
 enum InstructionKind: Hashable {
