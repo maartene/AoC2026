@@ -1,5 +1,5 @@
-import Shared
 import Foundation
+import Shared
 
 @main
 struct App {
@@ -12,9 +12,9 @@ struct App {
 func part1(_ input: String) -> String {
     let instructions = Set(
         input.split(separator: "\n")
-        .map { String($0) }
-        .compactMap { Instruction.make($0) }
-        )
+            .map { String($0) }
+            .compactMap { Instruction.make($0) }
+    )
 
     return positionOf("SHOVEL", in: instructions)
 }
@@ -22,9 +22,9 @@ func part1(_ input: String) -> String {
 func part2(_ input: String) -> String {
     let instructions = Set(
         input.split(separator: "\n")
-        .map { String($0) }
-        .compactMap { Instruction.make($0) }
-        )
+            .map { String($0) }
+            .compactMap { Instruction.make($0) }
+    )
 
     return positionOf2("X", in: instructions)
 }
@@ -41,7 +41,7 @@ func positionOf2(_ string: String, in instructions: Set<Instruction>) -> String 
     let allKeys = Array(Set(instructions.flatMap { $0.relatedKeys }))
 
     var keyColumnMap = [String: Int]()
-    for i in 0 ..< allKeys.count {
+    for i in 0..<allKeys.count {
         keyColumnMap[allKeys[i]] = i
     }
 
@@ -102,8 +102,12 @@ func positionOf2(_ string: String, in instructions: Set<Instruction>) -> String 
 
         for column in 0..<columnCount {
             // Use the row with the largest value in this column (numerically stable).
-            guard let best = (pivotRow..<rows.count).max(by: { abs(rows[$0][column]) < abs(rows[$1][column]) }),
-                  abs(rows[best][column]) > 1e-9 else { continue }
+            guard
+                let best = (pivotRow..<rows.count).max(by: {
+                    abs(rows[$0][column]) < abs(rows[$1][column])
+                }),
+                abs(rows[best][column]) > 1e-9
+            else { continue }
             rows.swapAt(pivotRow, best)
 
             let pivot = rows[pivotRow][column]
@@ -121,7 +125,9 @@ func positionOf2(_ string: String, in instructions: Set<Instruction>) -> String 
         // Target is only determined if no free variables remain in its row.
         guard let r = pivotRowForColumn[target] else { return nil }
         let row = rows[r]
-        guard (0..<columnCount).allSatisfy({ $0 == target || abs(row[$0]) < 1e-9 }) else { return nil }
+        guard (0..<columnCount).allSatisfy({ $0 == target || abs(row[$0]) < 1e-9 }) else {
+            return nil
+        }
         return row[columnCount]
     }
 }
@@ -131,9 +137,7 @@ struct Instruction: Hashable {
     let kind: InstructionKind
 
     func value(in instructions: Set<Instruction>) -> Vector {
-        let result = kind.value(instructions: instructions)
-        print(self, result)
-        return result
+        kind.value(instructions: instructions)
     }
 
     static func make(_ string: String) -> Instruction? {
@@ -181,8 +185,8 @@ enum InstructionKind: Hashable {
         case .between(let v1, let v2):
             let v1Instruction = getInstructionFor(v1, in: instructions)
             let v2Instruction = getInstructionFor(v2, in: instructions)
-            return (v1Instruction.value(in: instructions) +
-                    v2Instruction.value(in: instructions)) / 2
+            return (v1Instruction.value(in: instructions) + v2Instruction.value(in: instructions))
+                / 2
         }
     }
 
