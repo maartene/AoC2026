@@ -69,10 +69,7 @@ func letterAtPosition(_ position: Int, seed: String) -> Character {
         return seedArray[position]
     }
 
-    let step = (0 ... 1_000_000_000).first { step in
-        (seed.count + triangleNumber(step ) <= position) &&
-            (seed.count + triangleNumber(step + 1) > position)
-    }!
+    let step = findStepFor(position: position, seed: seed)
 
     let positionInBottomRow = position - seed.count - triangleNumber(step)
     let positionReversed = 2 * step - positionInBottomRow
@@ -86,8 +83,24 @@ func triangleNumber(_ n: Int) -> Int {
 }
 
 func findStepFor(position: Int, seed: String) -> Int {
-    (0 ... 1_000_000_000).first { step in
-        (seed.count + triangleNumber(step ) <= position) &&
-            (seed.count + triangleNumber(step + 1) > position)
-    }!
+    var left = 0
+    var right = Int(sqrt(Double(Int.max)))
+
+    while left <= right {
+        let middle = left + (right - left) / 2
+        if (seed.count + triangleNumber(middle ) <= position) &&
+            (seed.count + triangleNumber(middle + 1) > position) {
+            return middle
+        }
+
+        if seed.count + triangleNumber(middle) > position {
+            right = middle
+        } else if seed.count + triangleNumber(middle) < position {
+            left = middle
+        } else {
+            left += 1
+        }
+    }
+
+    fatalError("Unable to find value")
 }
