@@ -5,7 +5,7 @@ import Shared
 struct App {
     static func main() {
         print("Part 1: ", part1(input))
-        print("Part 2: ", part2(input) ?? "not implemented")
+        print("Part 2: ", part2(input))
     }
 }
 
@@ -13,8 +13,8 @@ func part1(_ input: Input) -> String {
     password(from: input)
 }
 
-func part2(_ input: Input) -> Int? {
-    nil
+func part2(_ input: Input) -> String {
+    passwordWithLargeOffset(from: input)
 }
 
 func password(from input: Input) -> String {
@@ -35,6 +35,7 @@ func lengthenString(_ seed: String, minLngth: Int) -> String {
         for i in 0 ... step {
             appendArray.append(resultArray[step + i])
         }
+
         resultArray.append(contentsOf: appendArray.reversed())
         step += 1
     }
@@ -45,11 +46,48 @@ func lengthenString(_ seed: String, minLngth: Int) -> String {
 }
 
 func passwordWithLargeOffset(from input: Input) -> String {
-    "edebcaac"
+    let positionOffset = input.passwordStart + 100000000000000 - 1
+    return (0 ..< input.passwordLength)
+        .map {
+            print("Decoding password letter: \($0)")
+            return positionOffset + $0
+        }
+        .map { letterAtPosition($0, seed: input.seed) }
+        .map { String($0) }
+        .joined()
 }
 
 struct Input {
     let seed: String
     let passwordLength: Int
     let passwordStart: Int
+}
+
+func letterAtPosition(_ position: Int, seed: String) -> Character {
+    if position < seed.count {
+        let seedArray = seed.map { $0 }
+        return seedArray[position]
+    }
+
+    let step = (0 ... 1_000_000_000).first { step in
+        (seed.count + triangleNumber(step ) <= position) &&
+            (seed.count + triangleNumber(step + 1) > position)
+    }!
+
+    let positionInBottomRow = position - seed.count - triangleNumber(step)
+    let positionReversed = 2 * step - positionInBottomRow
+
+    return letterAtPosition(positionReversed, seed: seed)
+}
+
+
+func triangleNumber(_ n: Int) -> Int {
+    n * (n + 1) / 2
+}
+
+func findStepFor(position: Int, seed: String) -> Int {
+    (0 ... 1_000_000_000).first { step in
+        (seed.count + triangleNumber(step ) <= position) &&
+            (seed.count + triangleNumber(step + 1) > position)
+    }!
 }
