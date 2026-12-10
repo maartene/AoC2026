@@ -130,4 +130,18 @@ extension Matrix {
         cells.flatMap { $0 }
             .count(where: predicate)
     }
+
+    public func filter(_ predicate: (T) -> Bool) -> [Vector] {
+        var result = [Vector]()
+
+        for y in 0 ..< cells.count {
+            for x in 0 ..< cells[y].count {
+                if predicate(cells[y][x]) {
+                    result.append(Vector(x: x, y: y))
+                }
+            }
+        }
+
+        return result
+    }
 }
