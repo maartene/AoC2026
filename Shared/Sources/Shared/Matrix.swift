@@ -120,3 +120,14 @@ extension Matrix {
         return Matrix<Character>(cells)
     }
 }
+
+extension Matrix: Hashable where T: Hashable {
+
+}
+
+extension Matrix {
+    public func count(_ predicate: (T) -> Bool) -> Int {
+        cells.flatMap { $0 }
+            .count(where: predicate)
+    }
+}

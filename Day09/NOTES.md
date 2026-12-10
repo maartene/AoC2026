@@ -7,7 +7,6 @@
 - ❌ ERROR
 - ⚠️ TODO
 
-## 🍅 Pomodoro 1
-- ⚠️ Read the description
-- ⚠️ Import the input data
-- ⚠️ Make the example input pass
+## Part 2
+The amount of empty spaces is actually pretty small: many are constrained spaces. So maybe  a BFS is enough?
+The BFS should end when the path.count == matrix.width \* matrix.height
