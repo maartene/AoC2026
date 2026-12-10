@@ -17,3 +17,18 @@ import Testing
         #expect(matrix.transposed() == expectedTransposedMatrix)
     }
 }
+
+
+
+
+@Test func `gcd of several numbers`() throws {
+    #expect(gcd([2, 4, 6, 8]) == 2)
+}
+
+@Test func `lcm of several numbers`() throws {
+    #expect(lcm([1, 2, 8, 3]) == 24)
+}
+
+@Test func `gcd of several other numbers`() throws {
+    #expect(gcd([10, 15, 50, 25]) == 5)
+}

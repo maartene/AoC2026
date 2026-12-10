@@ -53,7 +53,7 @@ func bfs(startPosition: Vector, in region: Matrix<Character>) -> Int {
 
     var queue = [Entry(currentPosition: startPosition, instructionCount: 0)]
     var visited = Set<Vector>()
-
+    
     while queue.isEmpty == false {
         let entry = queue.removeFirst()
 
@@ -100,31 +100,51 @@ func minimumBroadcastInstructionsCountForRegion(_ region: Matrix<Character>) -> 
     }
 
     let robotPositions = region.filter { $0 == "@" }
+        .sorted { $0.x < $1.x }
+    
+    let shelterPositionForRobots = region.filter { $0 == "S"}
+    .sorted { $0.x < $1.x }
+
+    precondition(robotPositions.count == shelterPositionForRobots.count)
 
     struct Entry {
         let robotPositions: [Vector]
-        let instructions: String
+        let instructionCount: Int
+        let estimatedCost: Int
+
+        init(robotPositions: [Vector], instructionCount: Int, shelterPositionForRobots: [Vector]) {
+            self.robotPositions = robotPositions
+            self.instructionCount = instructionCount
+            self.estimatedCost = zip(robotPositions, shelterPositionForRobots)
+                .map { robotPosition, shelterPosition in
+                    robotPosition.manhattanDistance(shelterPosition)
+                }.max()! + instructionCount
+        }
     }
 
-    var queue = [Entry(robotPositions: robotPositions, instructions: "")]
+    var queue = PriorityQueue<Entry> {
+        $0.estimatedCost < $1.estimatedCost
+    }
+    queue.push(Entry(robotPositions: robotPositions, instructionCount: 0, shelterPositionForRobots: shelterPositionForRobots))
+
     var visited = Set([robotPositions])
 
     var step = 0
     while queue.isEmpty == false {
         step += 1
-        let entry = queue.removeFirst()
+
+        let entry = queue.pop()!
+        visited.insert(entry.robotPositions)
 
         if step % 10_000 == 0 {
-            print(step, queue.count, entry.instructions)
+            print(step, queue.count, entry.instructionCount)
         }
 
         if entry.robotPositions.allSatisfy({ region[$0] == "S" }) {
-            return entry.instructions.count
+            return entry.instructionCount
         }
 
         for direction in Direction.allCases {
-            let instructions = entry.instructions + String(direction.rawValue)
-
             var newRobotPositions = [Vector]()
             for robotPosition in entry.robotPositions {
                 if canEnter(robotPosition + direction.toVector) {
@@ -136,8 +156,7 @@ func minimumBroadcastInstructionsCountForRegion(_ region: Matrix<Character>) -> 
             }
 
             if visited.contains(newRobotPositions) == false {
-                visited.insert(newRobotPositions)
-                queue.append(Entry(robotPositions: newRobotPositions, instructions: instructions))
+                queue.push(Entry(robotPositions: newRobotPositions, instructionCount: entry.instructionCount + 1, shelterPositionForRobots: shelterPositionForRobots))
             }
         }
     }
