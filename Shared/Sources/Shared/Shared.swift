@@ -149,3 +149,52 @@ public func permutationsWithReplacement<T>(of count: Int, values: [T]) -> [[T]] 
         return addPermutationsWithReplacement(values: values, to: result, count: count - 1)
     }
 }
+
+public func gcd(_ a: Int, _ b: Int) -> Int {
+    if a == 0 {
+        return b
+    }
+
+    return gcd(b % a, a)
+}
+
+public func gcd(_ ints: [Int]) -> Int {
+    if ints.count == 1 {
+        return ints[0]
+    }
+
+    var res = ints[0]
+
+    for i in 1 ..< ints.count {
+        res = gcd(ints[i], res)
+
+        if res == 1 {
+            return 1
+        }
+    }
+
+    return res
+}
+
+public func lcm(_ a: Int, _ b: Int) -> Int {
+    var res = max(a, b)
+
+    // Keep incrementing by the larger number until divisible by both
+    while res % a != 0 || res % b != 0 {
+        res += max(a, b)
+    }
+
+    return res
+}
+
+public func lcm(_ ints: [Int]) -> Int {
+    // Initialize res with first element
+    var res = ints[0]
+
+    // Iteratively compute LCM of res with each element
+    for i in 1 ..< ints.count {
+        res = lcm(res, ints[i])
+    }
+
+    return res
+}
