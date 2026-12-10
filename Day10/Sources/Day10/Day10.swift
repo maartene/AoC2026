@@ -136,7 +136,7 @@ func minimumBroadcastInstructionsCountForRegion(_ region: Matrix<Character>) -> 
         let entry = queue.pop()!
         visited.insert(entry.robotPositions)
 
-        if step % 10_000 == 0 {
+        if step % 100_000 == 0 {
             print(step, queue.count, entry.instructionCount)
         }
 

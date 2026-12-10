@@ -1,29 +1,29 @@
 /// A binary-heap backed priority queue.
 /// `areInIncreasingOrder(a, b)` returns `true` when `a` should be dequeued before `b`.
-struct PriorityQueue<Element> {
+public struct PriorityQueue<Element> {
     private var heap: [Element] = []
     private let areInIncreasingOrder: (Element, Element) -> Bool
 
-    init(_ areInIncreasingOrder: @escaping (Element, Element) -> Bool) {
+    public init(_ areInIncreasingOrder: @escaping (Element, Element) -> Bool) {
         self.areInIncreasingOrder = areInIncreasingOrder
     }
 
-    init<S: Sequence>(_ elements: S, by areInIncreasingOrder: @escaping (Element, Element) -> Bool) where S.Element == Element {
+    public init<S: Sequence>(_ elements: S, by areInIncreasingOrder: @escaping (Element, Element) -> Bool) where S.Element == Element {
         self.init(areInIncreasingOrder)
         elements.forEach { push($0) }
     }
 
-    var isEmpty: Bool { heap.isEmpty }
-    var count: Int { heap.count }
-    var peek: Element? { heap.first }
+    public var isEmpty: Bool { heap.isEmpty }
+    public var count: Int { heap.count }
+    public var peek: Element? { heap.first }
 
-    mutating func push(_ element: Element) {
+    public mutating func push(_ element: Element) {
         heap.append(element)
         siftUp(from: heap.count - 1)
     }
 
     @discardableResult
-    mutating func pop() -> Element? {
+    public mutating func pop() -> Element? {
         guard !heap.isEmpty else { return nil }
         heap.swapAt(0, heap.count - 1)
         let result = heap.removeLast()
@@ -58,7 +58,7 @@ struct PriorityQueue<Element> {
 
 extension PriorityQueue where Element: Comparable {
     /// Min-queue: smallest element is dequeued first.
-    init() {
+    public init() {
         self.init(<)
     }
 }
