@@ -43,3 +43,16 @@ acc = acc + -359
     }
 }
 
+@Suite struct Day11SecondStarTests {
+    @Test func `the number location IDs that produce item 2026 should be 40`() {
+        let program = parseInput(exampleInput)
+
+        #expect(countLocationIDsOfItem(2026, in: program) == 40)
+    }
+
+    @Test func `location ID 423 should produce item number 2026`() {
+        let program = parseInput(exampleInput)
+
+        #expect(itemIDOfLocation(423, in: program) == 2026)
+    }
+}

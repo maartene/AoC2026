@@ -30,7 +30,7 @@ func itemIDOfLocation(_ locationID: Int, in program: [Instruction]) -> Int {
 func countLocationIDsOfItem(_ item: Int, in program: [Instruction]) -> Int {
     var result = 0
     var step = 0
-    for locationID in -562_949_953_421_312 ... 562_949_953_421_312 {
+    for locationID in -10000 ... 10000 {
         step += 1
         if itemIDOfLocation(locationID, in: program) == item {
             result += 1
