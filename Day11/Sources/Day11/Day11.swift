@@ -15,7 +15,8 @@ func part1(_ input: String) -> Int {
 
 func part2(_ input: String) -> Int {
     let program = parseInput(input)
-    return countLocationIDsOfItem(2026, in: program)
+    let reversedProgram: [Instruction] = program.reversed()
+    return countLocationIDsOfItem(2026, reversedProgram: reversedProgram)
 }
 
 func executeProgram(_ startValue: Int, in program: [Instruction]) -> Int {
@@ -28,28 +29,36 @@ func executeProgram(_ startValue: Int, in program: [Instruction]) -> Int {
     return accumulator
 }
 
-func countLocationIDsOfItem(_ item: Int, in program: [Instruction]) -> Int {
-    let reversedProgram: [Instruction] = program.reversed()
+func countLocationIDsOfItem(_ item: Int, reversedProgram: [Instruction]) -> Int {
+    var acceptableRanges = [item...item]
 
-    var acceptableValues = Set([item])
-
-
-    for i in 0 ..< reversedProgram.count {
-        print("Processing instruction \(i) of \(reversedProgram.count). Acceptable values: \(acceptableValues.count). Min: \(acceptableValues.min() ?? 0), Max: \(acceptableValues.max() ?? 0)")
-        let instruction = reversedProgram[i]
-        var newAcceptableValues = Set<Int>()
-        for acceptableValue in acceptableValues {
-            let acceptableInputValuesForInstruction = instruction.acceptableAccumulatorValuesFor(acceptableValue)
-            newAcceptableValues = newAcceptableValues.union(acceptableInputValuesForInstruction)
+    for instruction in reversedProgram {
+        let newAcceptableRanges = acceptableRanges.flatMap {
+            instruction.acceptableAccumulatorRangesFor($0)
         }
-
-        acceptableValues = newAcceptableValues
+        acceptableRanges = mergeRanges(newAcceptableRanges)
     }
 
-    return acceptableValues.count
+    return acceptableRanges.reduce(0) { $0 + $1.count }
 }
 
-struct Instruction: Equatable {
+/// Sorts the ranges and merges any that overlap or touch, so no value is counted twice.
+func mergeRanges(_ ranges: [ClosedRange<Int>]) -> [ClosedRange<Int>] {
+    let sortedRanges = ranges.sorted { $0.lowerBound < $1.lowerBound }
+    var result = [ClosedRange<Int>]()
+
+    for range in sortedRanges {
+        if let last = result.last, range.lowerBound <= last.upperBound + 1 {
+            result[result.count - 1] = last.lowerBound ... max(last.upperBound, range.upperBound)
+        } else {
+            result.append(range)
+        }
+    }
+
+    return result
+}
+
+struct Instruction: Equatable, Hashable {
     let lhs: Value
     let rhs: Value
     let operation: Operator
@@ -128,9 +137,32 @@ struct Instruction: Equatable {
 
         return result
     }
+
+    func acceptableAccumulatorRangesFor(_ requestedRange: ClosedRange<Int>) -> [ClosedRange<Int>] {
+        // Inverting `n - acc` flips the order of the bounds, so normalize with min/max.
+        let invertedLower = inverseWithoutCondition.execute(requestedRange.lowerBound)
+        let invertedUpper = inverseWithoutCondition.execute(requestedRange.upperBound)
+        let invertedRange = min(invertedLower, invertedUpper) ... max(invertedLower, invertedUpper)
+
+        guard let condition else {
+            return [invertedRange]
+        }
+
+        // Inputs where the condition holds were transformed; inputs where it fails passed through unchanged.
+        return [
+            invertedRange.clampedIfOverlapping(to: condition.trueRange),
+            requestedRange.clampedIfOverlapping(to: condition.falseRange),
+        ].compactMap { $0 }
+    }
 }
 
-enum Value: Equatable {
+extension ClosedRange {
+    func clampedIfOverlapping(to limits: ClosedRange<Bound>) -> ClosedRange<Bound>? {
+        overlaps(limits) ? clamped(to: limits) : nil
+    }
+}
+
+enum Value: Equatable, Hashable {
     case number(Int)
     case accumulator
 
@@ -164,7 +196,7 @@ enum Operator {
     case substract
 }
 
-enum Condition: Equatable {
+enum Condition: Equatable, Hashable {
     case lessThan(Int)
     case moreThan(Int)
 
@@ -187,6 +219,20 @@ enum Condition: Equatable {
             return accumulator < number
         case .moreThan(let number):
             return accumulator > number
+        }
+    }
+
+    var trueRange: ClosedRange<Int> {
+        switch self {
+        case .lessThan(let number): Int.min ... (number - 1)
+        case .moreThan(let number): (number + 1) ... Int.max
+        }
+    }
+
+    var falseRange: ClosedRange<Int> {
+        switch self {
+        case .lessThan(let number): number ... Int.max
+        case .moreThan(let number): Int.min ... number
         }
     }
 
