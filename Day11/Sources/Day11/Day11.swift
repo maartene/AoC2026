@@ -42,22 +42,6 @@ func countLocationIDsOfItem(_ item: Int, reversedProgram: [Instruction]) -> Int 
     return acceptableRanges.reduce(0) { $0 + $1.count }
 }
 
-/// Sorts the ranges and merges any that overlap or touch, so no value is counted twice.
-func mergeRanges(_ ranges: [ClosedRange<Int>]) -> [ClosedRange<Int>] {
-    let sortedRanges = ranges.sorted { $0.lowerBound < $1.lowerBound }
-    var result = [ClosedRange<Int>]()
-
-    for range in sortedRanges {
-        if let last = result.last, range.lowerBound <= last.upperBound + 1 {
-            result[result.count - 1] = last.lowerBound ... max(last.upperBound, range.upperBound)
-        } else {
-            result.append(range)
-        }
-    }
-
-    return result
-}
-
 struct Instruction: Equatable, Hashable {
     let lhs: Value
     let rhs: Value

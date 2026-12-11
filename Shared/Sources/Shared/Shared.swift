@@ -198,3 +198,19 @@ public func lcm(_ ints: [Int]) -> Int {
 
     return res
 }
+
+/// Sorts the ranges and merges any that overlap or touch, so no value is counted twice.
+public func mergeRanges(_ ranges: [ClosedRange<Int>]) -> [ClosedRange<Int>] {
+    let sortedRanges = ranges.sorted { $0.lowerBound < $1.lowerBound }
+    var result = [ClosedRange<Int>]()
+
+    for range in sortedRanges {
+        if let last = result.last, range.lowerBound <= last.upperBound + 1 {
+            result[result.count - 1] = last.lowerBound ... max(last.upperBound, range.upperBound)
+        } else {
+            result.append(range)
+        }
+    }
+
+    return result
+}
