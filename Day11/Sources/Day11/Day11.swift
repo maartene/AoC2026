@@ -4,21 +4,22 @@ import Shared
 struct App {
     static func main() {
         print("Part 1: ", part1(input))
-        print("Part 2: ", part2(input) ?? "not implemented")
+        print("Part 2: ", part2(input))
     }
 }
 
 func part1(_ input: String) -> Int {
     let program = parseInput(input)
-    return itemIDOfLocation(2026, in: program)
+    return executeProgram(2026, in: program)
 }
 
-func part2(_ input: String) -> Int? {
-    nil
+func part2(_ input: String) -> Int {
+    let program = parseInput(input)
+    return countLocationIDsOfItem(2026, in: program)
 }
 
-func itemIDOfLocation(_ locationID: Int, in program: [Instruction]) -> Int {
-    var accumulator = locationID
+func executeProgram(_ startValue: Int, in program: [Instruction]) -> Int {
+    var accumulator = startValue
 
     for instruction in program {
         instruction.execute(&accumulator)
@@ -28,21 +29,25 @@ func itemIDOfLocation(_ locationID: Int, in program: [Instruction]) -> Int {
 }
 
 func countLocationIDsOfItem(_ item: Int, in program: [Instruction]) -> Int {
-    var result = 0
-    var step = 0
-    for locationID in -10000 ... 10000 {
-        step += 1
-        if itemIDOfLocation(locationID, in: program) == item {
-            result += 1
+    let reversedProgram: [Instruction] = program.reversed()
+
+    var acceptableValues = Set([item])
+
+
+    for i in 0 ..< reversedProgram.count {
+        print("Processing instruction \(i) of \(reversedProgram.count). Acceptable values: \(acceptableValues.count). Min: \(acceptableValues.min() ?? 0), Max: \(acceptableValues.max() ?? 0)")
+        let instruction = reversedProgram[i]
+        var newAcceptableValues = Set<Int>()
+        for acceptableValue in acceptableValues {
+            let acceptableInputValuesForInstruction = instruction.acceptableAccumulatorValuesFor(acceptableValue)
+            newAcceptableValues = newAcceptableValues.union(acceptableInputValuesForInstruction)
         }
 
-        if step % 1_000_000 == 0 {
-            print(step, "\(Double(step) / 2 * 562_949_953_421_312.0 * 100)%", result)
-        }
+        acceptableValues = newAcceptableValues
     }
-    return result
-}
 
+    return acceptableValues.count
+}
 
 struct Instruction: Equatable {
     let lhs: Value
@@ -72,6 +77,10 @@ struct Instruction: Equatable {
     }
 
     func execute(_ accumulator: inout Int) {
+        accumulator = execute(accumulator)
+    }
+
+    func execute(_ accumulator: Int) -> Int {
         let intermediateResult = switch operation {
         case .add:
             lhs.value(accumulator) + rhs.value(accumulator)
@@ -81,11 +90,43 @@ struct Instruction: Equatable {
 
         if let condition {
             if condition.evaluate(accumulator) {
-                accumulator = intermediateResult
+                return intermediateResult
+            } else {
+                return accumulator
             }
         } else {
-            accumulator = intermediateResult
+            return intermediateResult
         }
+    }
+
+    var inverseWithoutCondition: Instruction {
+        switch operation {
+        case .add:
+            switch lhs {
+            case .number(_): return Instruction(lhs: rhs, rhs: lhs, operation: .substract, condition: nil)
+            case .accumulator: return Instruction(lhs: lhs, rhs: rhs, operation: .substract, condition: nil)
+            }
+        case .substract:
+            switch lhs {
+            case .number(_): return Instruction(lhs: lhs, rhs: rhs, operation: .substract, condition: nil)
+            case .accumulator: return Instruction(lhs: lhs, rhs: rhs, operation: .add, condition: nil)
+            }
+        }
+    }
+
+    func acceptableAccumulatorValuesFor(_ requestedValue: Int) -> Set<Int> {
+        let calculatedInputValue = inverseWithoutCondition.execute(requestedValue)
+
+        var result = Set<Int>()
+        if execute(calculatedInputValue) == requestedValue {
+            result.insert(calculatedInputValue)
+        }
+
+        if execute(requestedValue) == requestedValue {
+            result.insert(requestedValue)
+        }
+
+        return result
     }
 }
 
@@ -106,6 +147,13 @@ enum Value: Equatable {
     func value(_ accumulator: Int) -> Int {
         switch self {
         case .accumulator: return accumulator
+        case .number(let number): return number
+        }
+    }
+
+    var numberValue: Int? {
+        switch self {
+        case .accumulator: return nil
         case .number(let number): return number
         }
     }
@@ -141,6 +189,13 @@ enum Condition: Equatable {
             return accumulator > number
         }
     }
+
+    func adding(_ delta: Int) -> Condition {
+        switch self {
+        case .lessThan(let number): return .lessThan(number + delta)
+        case .moreThan(let number): return .moreThan(number + delta)
+        }
+    }
 }
 
 func parseInput(_ input: String) -> [Instruction] {
@@ -149,5 +204,38 @@ func parseInput(_ input: String) -> [Instruction] {
 
     return lines.compactMap {
         Instruction.make(from: $0)
+    }
+}
+
+extension Instruction: CustomStringConvertible {
+    var description: String {
+        "acc = \(lhs) \(operation) \(rhs) \(condition, default: "")".trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+extension Value: CustomStringConvertible {
+    var description: String {
+        switch self {
+        case .accumulator: "acc"
+        case .number(let number): String(number)
+        }
+    }
+}
+
+extension Operator: CustomStringConvertible {
+    var description: String {
+        switch self {
+        case .add: "+"
+        case .substract: "-"
+        }
+    }
+}
+
+extension Condition: CustomStringConvertible {
+    var description: String {
+        switch self {
+        case .lessThan(let number): "if acc < \(number)"
+        case .moreThan(let number): "if acc > \(number)"
+        }
     }
 }
