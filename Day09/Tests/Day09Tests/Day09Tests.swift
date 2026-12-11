@@ -242,8 +242,6 @@ import Shared
 
         let tracedBoard = tracePathThrough(boardMatrix)
 
-        printBoard(tracedBoard)
-
         let expectedBoard =
         """
         F-7#F7
@@ -278,8 +276,6 @@ import Shared
 
         let tracedBoard = tracePathThrough(boardMatrix)
 
-        printBoard(tracedBoard)
-
         let expectedBoard =
         """
         F7F-7F7F-7
@@ -311,5 +307,23 @@ import Shared
         """
 
         #expect(part2(board) == 662985)
+    }
+
+    @Test func `part 2 for second example board`() {
+        let board =
+        """
+        F7F-.....7
+        |||F..|L..
+        ..||FJL-..
+        ...LJF-..J
+        L..7#L..-7
+        F..JF-.F7|
+        |F7#L..|||
+        |||F...JLJ
+        ||||..---7
+        LJLJL----J
+        """
+
+        #expect(part2(board) == 2663193)
     }
 }
