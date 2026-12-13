@@ -95,8 +95,12 @@ public struct Vector {
 extension Vector: Hashable {}
 
 extension Vector {
-    public var neighbours: [Vector] {
+    public static var neighbours: [Vector] {
         [.left, .right, .up, .down]
+    }
+
+    public var neighbours: [Vector] {
+        Self.neighbours
             .map { self + $0 }
     }
 }

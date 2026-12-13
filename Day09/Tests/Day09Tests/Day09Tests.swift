@@ -326,4 +326,76 @@ import Shared
 
         #expect(part2(board) == 2663193)
     }
+
+    @Test func `create linesegment`() {
+        let board =
+        """
+        F.7
+        |.J
+        L-7
+        L-J
+        """
+
+        let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
+
+        let expectedLinesegment = Linesegment(coordinates: [
+            Vector(x: 0, y: 0): "F", Vector(x: 1, y: 0): ".",
+            Vector(x: 0, y: 1): "|", Vector(x: 0, y: 2): "L",
+            Vector(x: 1, y: 2): "-", Vector(x: 2, y: 2): "7",
+            Vector(x: 2, y: 3): "J", Vector(x: 1, y: 3): "-", Vector(x: 0, y: 3): "L"
+        ], endpoints: Set([Vector(x: 1, y: 0)]))
+
+        #expect(Linesegment.make(startPosition: .zero, in: boardMatrix) == expectedLinesegment)
+    }
+
+    @Test func `create linesegments`() {
+        let board =
+        """
+        F.7
+        |.J
+        L-7
+        L-J
+        """
+
+        let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
+
+        let expectedLinesegment1 = Linesegment(coordinates: [
+            Vector(x: 0, y: 0): "F", Vector(x: 1, y: 0): ".",
+            Vector(x: 0, y: 1): "|", Vector(x: 0, y: 2): "L",
+            Vector(x: 1, y: 2): "-", Vector(x: 2, y: 2): "7",
+            Vector(x: 2, y: 3): "J", Vector(x: 1, y: 3): "-", Vector(x: 0, y: 3): "L"
+        ], endpoints: Set([Vector(x: 1, y: 0)]))
+
+        let expectedLinesegment2 = Linesegment(coordinates: [
+            Vector(x: 1, y: 0): ".", Vector(x: 2, y: 0): "7",
+            Vector(x: 2, y: 1): "J", Vector(x: 1, y: 1): ".",
+        ], endpoints: Set([Vector(x: 1, y: 0), Vector(x: 1, y: 1)]))
+
+        #expect(lineSegmentsInBoard(boardMatrix) == Set([expectedLinesegment1, expectedLinesegment2]))
+    }
+
+    @Test func `merge linesegments`() {
+        let ls1 = Linesegment(coordinates: [
+            Vector(x: 0, y: 0): "F", Vector(x: 1, y: 0): ".",
+            Vector(x: 0, y: 1): "|", Vector(x: 0, y: 2): "L",
+            Vector(x: 1, y: 2): "-", Vector(x: 2, y: 2): "7",
+            Vector(x: 2, y: 3): "J", Vector(x: 1, y: 3): "-", Vector(x: 0, y: 3): "L"
+        ], endpoints: Set([Vector(x: 1, y: 0)]))
+
+        let ls2 = Linesegment(coordinates: [
+            Vector(x: 1, y: 0): ".", Vector(x: 2, y: 0): "7",
+            Vector(x: 2, y: 1): "J", Vector(x: 1, y: 1): ".",
+        ], endpoints: Set([Vector(x: 1, y: 0), Vector(x: 1, y: 1)]))
+
+        let expectedLinesegment = Linesegment(coordinates: [
+            Vector(x: 0, y: 0): "F",
+            Vector(x: 0, y: 1): "|", Vector(x: 0, y: 2): "L",
+            Vector(x: 1, y: 2): "-", Vector(x: 2, y: 2): "7",
+            Vector(x: 2, y: 3): "J", Vector(x: 1, y: 3): "-", Vector(x: 0, y: 3): "L",
+            Vector(x: 1, y: 0): "-", Vector(x: 2, y: 0): "7",
+            Vector(x: 2, y: 1): "J", Vector(x: 1, y: 1): "."
+            ], endpoints: [Vector(x: 1, y: 1)])
+
+        #expect(tryMergeLinesegments(ls1, ls2) == expectedLinesegment)
+    }
 }

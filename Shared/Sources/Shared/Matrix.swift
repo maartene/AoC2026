@@ -69,6 +69,11 @@ public struct Matrix<T> {
 
         return self[coord]
     }
+
+    public func isCoordinateWithinMap(_ coord: Vector) -> Bool {
+        coord.x >= 0 && coord.x < width &&
+        coord.y >= 0 && coord.y < height
+    }
 }
 
 extension Matrix: Equatable where T: Equatable {
