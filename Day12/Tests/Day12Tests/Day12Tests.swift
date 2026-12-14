@@ -64,6 +64,11 @@ Room "2":
 """
 
 @Suite struct Day12FirstStarTests {
+    @Test func `the minumum number of steps from west to east with zero recursive expansion for the example input should be`() {
+        let rooms = inputToRooms(exampleInput)
+        #expect(minimumNumberOfSteps(rooms: rooms, recursion: 0) == 6)
+    }
+
     @Test func `the minimum number of steps from west to east with one recurive expansion for the example input should be 40`() {
         let rooms = inputToRooms(exampleInput)
         #expect(minimumNumberOfSteps(rooms: rooms, recursion: 1) == 40) 

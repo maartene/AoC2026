@@ -16,9 +16,8 @@ func part2(_ input: String) -> Int? {
     nil
 }
 
-func minimumNumberOfSteps(rooms: [Room], recursion: Int) -> Int {
-    let roomT = rooms.first { $0.name == "T" }!
-    return cost(from: .west, to: .east, in: roomT, rooms: rooms, recursion: recursion)!
+func minimumNumberOfSteps(rooms: [Room], recursion: Int) -> Int? {
+    cost(from: .west, to: .east, in: "T", rooms: rooms, recursion: recursion)
 }
 
 struct Room {
@@ -53,73 +52,146 @@ struct Room {
     }
 }
 
-func cost(from: Direction, to: Direction, in room: Room, rooms: [Room], recursion: Int) -> Int? {
+func cost(from: Direction, to: Direction, in roomName: Character, rooms: [Room], recursion: Int) -> Int? {
+    guard let room = rooms.first(where: { $0.name == roomName } ) else {
+        return nil
+    }
+
     if recursion == 0 {
         return room.mundaneMapDistances[Set([from, to])]
     }
 
+    let dijkstra = dijkstraMap(entryPoint: from, roomName: roomName, rooms: rooms, recursion: recursion)
+
+    return dijkstra[to]
+}
+
+func dijkstraMap(entryPoint: Direction, roomName: Character, rooms: [Room], recursion: Int) -> [Direction: Int] {
+    guard let room = rooms.first(where: { $0.name == roomName }) else {
+        return [:]
+    }
+
+
     struct Entry: Hashable {
-        let currentPosition: Vector
-        let currentDirection: Direction
-        let distance: Int
+        let entryPoint: Direction
+        let localPosition: Vector
     }
 
-    struct VisitedEntry: Hashable {
-        let position: Vector
-        let direction: Direction
-        let connectingDirection: Direction
+    let startEntry = Entry(entryPoint: entryPoint, localPosition: entryPoint.coordinate(in: room.recursiveMap))
+
+    var distances = [startEntry: 0]
+    var queue = PriorityQueue<(Entry, Int)> {
+        $0.1 < $1.1
     }
-
-    var distances = [VisitedEntry: Int]()
-
-    var queue = PriorityQueue<Entry> {
-        $0.distance < $1.distance
-    }
-    queue.push(Entry(currentPosition: from.coordinate(in: room.recursiveMap), currentDirection: from, distance: 0))
-
-    let targetPosition = to.coordinate(in: room.recursiveMap)
+    queue.push((startEntry, 0))
 
     while queue.isEmpty == false {
-        let entry = queue.pop()!
+        let (entry, currentDistance) = queue.pop()!
 
-        print(recursion, queue.count, entry)
-
-        if entry.currentPosition == targetPosition {
-            return entry.distance
-        }
-
-        for direction in Direction.allCases {
-            let neighbour = direction.offset + entry.currentPosition
-
-            if room.recursiveMap.isCoordinateWithinMap(neighbour) {
-                let newRoomName = room.recursiveMap[neighbour]
-                let newRoom = rooms.first { $0.name == newRoomName }!
-
-                let connections = newRoom.mundaneMapDistances.map { $0.key }
-                    .filter {
-                        $0.contains(direction)
-                    }
-                    .compactMap { $0.first
-                        { connectionDirection in
-                            connectionDirection != direction
-                        }
-                    }
-
-                for connection in connections {
-                    if let cost = cost(from: direction, to: connection, in: newRoom, rooms: rooms, recursion: recursion - 1) {
-                        let visitedEntry = VisitedEntry(position: neighbour, direction: direction, connectingDirection: connection)
-                        if distances[visitedEntry, default: Int.max] > entry.distance + cost {
-                            //distances[visitedEntry] = entry.distance + cost
-                            let entry = Entry(currentPosition: neighbour, currentDirection: direction, distance: entry.distance + cost)
-                            queue.push(entry)
-                        }
+        if let roomToCheck = rooms.first(where: { room.recursiveMap.safeRetrieveValue(at: entry.localPosition) == $0.name } ) {
+            // iterate through all directions except the entry one
+            for direction in Direction.allCases where direction != entry.entryPoint {
+                if let cost = roomToCheck.mundaneMapDistances[[entry.entryPoint, direction]] {
+                    let newPosition = entry.localPosition + direction.offset
+                    let updatedEntry = Entry(entryPoint: direction.inverse, localPosition: newPosition)
+                    let updatedDistance = cost + currentDistance + (room.recursiveMap.isCoordinateWithinMap(newPosition) ? 1 : 0)
+                    if updatedDistance < distances[updatedEntry, default: Int.max] {
+                        distances[updatedEntry] = updatedDistance
+                        queue.push((updatedEntry, updatedDistance))
                     }
                 }
             }
         }
     }
 
-    return nil
+    let allExits = Direction.allCases
+        .filter { $0 != entryPoint }
+        .map { ($0, $0.coordinate(in: room.recursiveMap )) }
+
+    let relevantDistances = distances.filter { distance in
+        allExits.contains {
+            distance.key.localPosition == $0.1
+        }
+    }
+
+    let collapsedDistances = relevantDistances
+        .reduce(into: [Direction: Int]()) { result, entry in
+            if let existingValue = result[entry.key.entryPoint], entry.value < existingValue {
+                result[entry.key.entryPoint] = min(entry.value, existingValue)
+            } else {
+                result[entry.key.entryPoint] = entry.value
+            }
+    }
+
+    print(distances.filter { $0.key.localPosition == Vector(x: 5, y: 2) }.map { $0.value }.min() )
+
+    printDijkstra(distances)
+
+    return [:]
+
+    func printDijkstra(_ map: [Entry: Int]) {
+        for y in 0 ..< 10{
+            var line = "|"
+            for x in 0 ..< 10 {
+                if let value = map.first(where: { $0.key.localPosition == Vector(x: x, y: y) } ) {
+                    line += "*|"
+                } else {
+                    line += " |"
+                }
+
+            }
+            print(line)
+        }
+    }
+}
+
+enum Direction: Hashable, CaseIterable {
+    case north
+    case east
+    case south
+    case west
+
+    var inverse: Direction {
+        switch self {
+
+        case .north:
+            return .south
+        case .east:
+            return .west
+        case .south:
+            return .north
+        case .west:
+            return .east
+        }
+    }
+
+    var offset: Vector {
+        switch self {
+
+        case .north:
+            return .down
+        case .east:
+            return .right
+        case .south:
+            return .up
+        case .west:
+            return .left
+        }
+    }
+
+    func coordinate(in map: Matrix<Character>) -> Vector {
+        switch self {
+
+        case .north:
+            return Vector(x: map.width / 2, y: 0)
+        case .east:
+            return Vector(x: map.width - 1, y: map.height / 2)
+        case .south:
+            return Vector(x: map.width / 2, y: map.height - 1)
+        case .west:
+            return Vector(x: 0, y: map.height / 2)
+        }
+    }
 }
 
 extension Vector {
@@ -163,53 +235,4 @@ func inputToRooms(_ string: String) -> [Room] {
     let roomStrings = string.split(separator: "\n\n\n")
 
     return roomStrings.compactMap { Room(from: $0) }
-}
-
-enum Direction: Hashable, CaseIterable {
-    case north
-    case east
-    case south
-    case west
-
-    var inverse: Direction {
-        switch self {
-
-        case .north:
-            return .south
-        case .east:
-            return .west
-        case .south:
-            return .north
-        case .west:
-            return .east
-        }
-    }
-
-    var offset: Vector {
-        switch self {
-
-        case .north:
-            return .down
-        case .east:
-            return .right
-        case .south:
-            return .left
-        case .west:
-            return .up
-        }
-    }
-
-    func coordinate(in map: Matrix<Character>) -> Vector {
-        switch self {
-
-        case .north:
-            return Vector(x: map.width / 2, y: 0)
-        case .east:
-            return Vector(x: map.width - 1, y: map.height / 2)
-        case .south:
-            return Vector(x: map.width / 2, y: map.height - 1)
-        case .west:
-            return Vector(x: 0, y: map.height / 2)
-        }
-    }
 }
