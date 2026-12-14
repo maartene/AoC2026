@@ -9,7 +9,8 @@ struct App {
 }
 
 func part1(_ input: String) -> Int? {
-    nil
+    let rooms = inputToRooms(input)
+    return minimumNumberOfSteps(rooms: rooms, recursion: 9)
 }
 
 func part2(_ input: String) -> Int? {
@@ -17,7 +18,8 @@ func part2(_ input: String) -> Int? {
 }
 
 func minimumNumberOfSteps(rooms: [Room], recursion: Int) -> Int? {
-    cost(from: .west, to: .east, in: "T", rooms: rooms, recursion: recursion)
+    var cache = [CacheEntry: [Set<Direction>: Int]]()
+    return cost(from: .west, to: .east, in: "T", rooms: rooms, recursion: recursion, cache: &cache)
 }
 
 struct Room {
@@ -52,7 +54,12 @@ struct Room {
     }
 }
 
-func cost(from: Direction, to: Direction, in roomName: Character, rooms: [Room], recursion: Int) -> Int? {
+struct CacheEntry: Hashable {
+    let roomName: Character
+    let recursion: Int
+}
+
+func cost(from: Direction, to: Direction, in roomName: Character, rooms: [Room], recursion: Int, cache: inout [CacheEntry: [Set<Direction>: Int]]) -> Int? {
     guard let room = rooms.first(where: { $0.name == roomName } ) else {
         return nil
     }
@@ -61,12 +68,42 @@ func cost(from: Direction, to: Direction, in roomName: Character, rooms: [Room],
         return room.mundaneMapDistances[Set([from, to])]
     }
 
-    let dijkstra = dijkstraMap(entryPoint: from, roomName: roomName, rooms: rooms, recursion: recursion)
+    
+    let roomCosts = roomCosts(room: roomName, rooms: rooms, recursion: recursion, cache: &cache)
+    cache[CacheEntry(roomName: roomName, recursion: recursion)] = roomCosts
 
-    return dijkstra[to]
+    if let result = roomCosts[[from, to]] {
+        return result
+    }
+
+    return nil
 }
 
-func dijkstraMap(entryPoint: Direction, roomName: Character, rooms: [Room], recursion: Int) -> [Direction: Int] {
+func roomCosts(room: Character, rooms: [Room], recursion: Int, cache: inout [CacheEntry: [Set<Direction>: Int]]) -> [Set<Direction>: Int] {
+    let entry = CacheEntry(roomName: room, recursion: recursion)
+    if let cachedCost = cache[entry] {
+        return cachedCost
+    }
+
+    var result = [Set<Direction>: Int]()
+
+    for entryPoint in Direction.allCases {
+        let map = dijkstraMap(entryPoint: entryPoint, roomName: room, rooms: rooms, recursion: recursion, cache: &cache)
+        for exitPoint in map {
+            if let existingResult = result[[entryPoint, exitPoint.key]] {
+                result[[entryPoint, exitPoint.key]] = min(existingResult, exitPoint.value)
+            } else {
+                result[[entryPoint, exitPoint.key]] = exitPoint.value
+            }
+        }
+    }
+
+    cache[entry] = result
+
+    return result
+}
+
+func dijkstraMap(entryPoint: Direction, roomName: Character, rooms: [Room], recursion: Int, cache: inout [CacheEntry: [Set<Direction>: Int]]) -> [Direction: Int] {
     guard let room = rooms.first(where: { $0.name == roomName }) else {
         return [:]
     }
@@ -91,7 +128,7 @@ func dijkstraMap(entryPoint: Direction, roomName: Character, rooms: [Room], recu
         if let roomToCheck = rooms.first(where: { room.recursiveMap.safeRetrieveValue(at: entry.localPosition) == $0.name } ) {
             // iterate through all directions except the entry one
             for direction in Direction.allCases where direction != entry.entryPoint {
-                if let cost = roomToCheck.mundaneMapDistances[[entry.entryPoint, direction]] {
+                if let cost = cost(from: entry.entryPoint, to: direction, in: roomToCheck.name, rooms: rooms, recursion: recursion - 1, cache: &cache) {
                     let newPosition = entry.localPosition + direction.offset
                     let updatedEntry = Entry(entryPoint: direction.inverse, localPosition: newPosition)
                     let updatedDistance = cost + currentDistance + (room.recursiveMap.isCoordinateWithinMap(newPosition) ? 1 : 0)
@@ -109,9 +146,9 @@ func dijkstraMap(entryPoint: Direction, roomName: Character, rooms: [Room], recu
     let middleY = height / 2
     let middleX = width / 2
     var allExits: [Direction: Vector] = [
-        .west: Vector(x: 0, y: middleY),
+        .west: Vector(x: -1, y: middleY),
         .east: Vector(x: width, y: middleY),
-        .north: Vector(x: middleX, y: 0),
+        .north: Vector(x: middleX, y: -1),
         .south: Vector(x: middleX, y: height)
     ]
 
@@ -125,7 +162,7 @@ func dijkstraMap(entryPoint: Direction, roomName: Character, rooms: [Room], recu
 
     let collapsedDistances = relevantDistances
         .reduce(into: [Direction: Int]()) { result, entry in
-            if let existingValue = result[entry.key.entryPoint], entry.value < existingValue {
+            if let existingValue = result[entry.key.entryPoint] {
                 result[entry.key.entryPoint] = min(entry.value, existingValue)
             } else {
                 result[entry.key.entryPoint] = entry.value

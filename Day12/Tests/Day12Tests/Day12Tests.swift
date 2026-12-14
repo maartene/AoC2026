@@ -73,4 +73,13 @@ Room "2":
         let rooms = inputToRooms(exampleInput)
         #expect(minimumNumberOfSteps(rooms: rooms, recursion: 1) == 40) 
     }
+
+    @Test func `the minimum number of steps from west to east with eight recurive expansion for the example input should be 19472200`() {
+        let rooms = inputToRooms(exampleInput)
+        #expect(minimumNumberOfSteps(rooms: rooms, recursion: 9) == 19472200)
+    }
+
+    @Test func `the minimum number of steps from west to east with eight recurive expansion for the actual input should be 19472200`() {
+        #expect(part1(exampleInput) == 19472200)
+    }
 }
