@@ -4,17 +4,12 @@ import Shared
 struct App {
     static func main() {
         print("Part 1: ", part1(input) ?? "not implemented")
-        print("Part 2: ", part2(input) ?? "not implemented")
     }
 }
 
 func part1(_ input: String) -> Int? {
     let rooms = inputToRooms(input)
     return minimumNumberOfSteps(rooms: rooms, recursion: 9)
-}
-
-func part2(_ input: String) -> Int? {
-    nil
 }
 
 func minimumNumberOfSteps(rooms: [Room], recursion: Int) -> Int? {
@@ -68,7 +63,6 @@ func cost(from: Direction, to: Direction, in roomName: Character, rooms: [Room],
         return room.mundaneMapDistances[Set([from, to])]
     }
 
-    
     let roomCosts = roomCosts(room: roomName, rooms: rooms, recursion: recursion, cache: &cache)
     cache[CacheEntry(roomName: roomName, recursion: recursion)] = roomCosts
 
@@ -107,7 +101,6 @@ func dijkstraMap(entryPoint: Direction, roomName: Character, rooms: [Room], recu
     guard let room = rooms.first(where: { $0.name == roomName }) else {
         return [:]
     }
-
 
     struct Entry: Hashable {
         let entryPoint: Direction
@@ -176,21 +169,6 @@ func dijkstraMap(entryPoint: Direction, roomName: Character, rooms: [Room], recu
 
 
     return invertedCollapsedDistances
-
-    func printDijkstra(_ map: [Entry: Int]) {
-        for y in 0 ..< 10{
-            var line = "|"
-            for x in 0 ..< 10 {
-                if let value = map.first(where: { $0.key.localPosition == Vector(x: x, y: y) } ) {
-                    line += "*|"
-                } else {
-                    line += " |"
-                }
-
-            }
-            print(line)
-        }
-    }
 }
 
 enum Direction: Hashable, CaseIterable {
@@ -238,19 +216,6 @@ enum Direction: Hashable, CaseIterable {
             return Vector(x: map.width / 2, y: map.height - 1)
         case .west:
             return Vector(x: 0, y: map.height / 2)
-        }
-    }
-}
-
-extension Vector {
-    var neighbourDirection: Direction {
-        switch self {
-        case Vector(x: -1, y: 0): return .west
-        case Vector(x: 1, y: 0): return .east
-        case Vector(x: 0, y: -1): return .north
-        case Vector(x: 0, y: 1): return .south
-        default:
-            fatalError("Only call this on unit vectors")
         }
     }
 }
