@@ -104,9 +104,18 @@ func dijkstraMap(entryPoint: Direction, roomName: Character, rooms: [Room], recu
         }
     }
 
-    let allExits = Direction.allCases
-        .filter { $0 != entryPoint }
-        .map { ($0, $0.coordinate(in: room.recursiveMap )) }
+    let width = room.recursiveMap.width
+    let height = room.recursiveMap.height
+    let middleY = height / 2
+    let middleX = width / 2
+    var allExits: [Direction: Vector] = [
+        .west: Vector(x: 0, y: middleY),
+        .east: Vector(x: width, y: middleY),
+        .north: Vector(x: middleX, y: 0),
+        .south: Vector(x: middleX, y: height)
+    ]
+
+    allExits.removeValue(forKey: entryPoint)
 
     let relevantDistances = distances.filter { distance in
         allExits.contains {
@@ -123,11 +132,13 @@ func dijkstraMap(entryPoint: Direction, roomName: Character, rooms: [Room], recu
             }
     }
 
-    print(distances.filter { $0.key.localPosition == Vector(x: 5, y: 2) }.map { $0.value }.min() )
+    let invertedCollapsedDistances = collapsedDistances
+        .reduce(into: [Direction: Int]()) { result, entry in
+            result[entry.key.inverse] = entry.value
+        }
 
-    printDijkstra(distances)
 
-    return [:]
+    return invertedCollapsedDistances
 
     func printDijkstra(_ map: [Entry: Int]) {
         for y in 0 ..< 10{
