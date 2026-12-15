@@ -228,7 +228,8 @@ import Testing
 
         let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
 
-        _ = tracePathThrough(boardMatrix)
+        let expectedPathCount = 1 + boardMatrix.count { $0 != "#" }
+        _ = tracePathThrough(boardMatrix, expectedCircuitCount: expectedPathCount)
     }
 
     @Test func `trace path through board 2`() {
@@ -244,7 +245,8 @@ import Testing
 
         let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
 
-        let tracedBoard = tracePathThrough(boardMatrix)
+        let expectedPathCount = 1 + boardMatrix.count { $0 != "#" }
+        let tracedBoard = tracePathThrough(boardMatrix, expectedCircuitCount: expectedPathCount)
 
         let expectedBoard =
             """
@@ -278,7 +280,8 @@ import Testing
 
         let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
 
-        let tracedBoard = tracePathThrough(boardMatrix)
+        let expectedPathCount = 1 + boardMatrix.count { $0 != "#" }
+        let tracedBoard = tracePathThrough(boardMatrix, expectedCircuitCount: expectedPathCount)
 
         let expectedBoard =
             """
@@ -330,4 +333,51 @@ import Testing
 
         #expect(part2(board) == 2_663_193)
     }
+
+    @Test func `early look detection`() {
+        let board =
+          """
+          F7..
+          LJ..
+          """
+
+        let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
+
+        #expect(hasSmallLoop(boardMatrix, startPosition: .zero, expectedCircuitCount: 8))
+    }
+
+    @Test func `create a simple endpoint map`() {
+        let board =
+          """
+          F..7
+          LJ.J
+          """
+
+        let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
+
+        let expectedEndMap = [
+            Vector.zero: SegmentEnd(otherEnd: Vector(x: 1, y: 1), length: 3),
+            Vector(x: 1, y: 1): SegmentEnd(otherEnd: .zero, length: 3),
+            Vector(x: 3, y: 0): SegmentEnd(otherEnd: Vector(x: 3, y: 1), length: 2),
+            Vector(x: 3, y: 1): SegmentEnd(otherEnd: Vector(x: 3, y: 0), length: 2),
+        ]
+
+        #expect(boardToEndsMap(boardMatrix) == expectedEndMap)
+    }
+
+    @Test func `possible values for 1,1 should no longer contain J`() {
+        let board =
+          """
+          F7..
+          L...
+          """
+
+        let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
+
+        let ends = boardToEndsMap(boardMatrix)
+        let possibleFor1_1 = possibleValuesFor2(Vector(x: 1, y: 1), in: boardMatrix, ends: ends, totalCells: 8)
+
+        #expect(possibleFor1_1 == [])
+    }
 }
+

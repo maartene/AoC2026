@@ -4,7 +4,7 @@ import Shared
 struct App {
     static func main() {
         print("Part 1: ", part1(input))
-        print("Part 2: ", part2(input))
+        print("Part 2: ", part2(input) ?? "Unable to trace path")
     }
 }
 
@@ -14,10 +14,15 @@ func part1(_ input: String) -> Int {
     return timeToPrint(repairedBoard)
 }
 
-func part2(_ input: String) -> Int {
+func part2(_ input: String) -> Int? {
     let board = Matrix(convertInputToMatrixOfCharacters(input))
     let repairedBoard = repairBoard(board)
-    let tracedBoard = tracePathThrough(repairedBoard)
+
+    let expectedPathCount = 1 + repairedBoard.count { $0 != "#" }
+    guard let tracedBoard = tracePathThrough(repairedBoard, expectedCircuitCount: expectedPathCount) else {
+        return nil
+    }
+
     return timeToPrint(tracedBoard)
 }
 
@@ -69,7 +74,7 @@ func repairBoard(_ board: Matrix<Character>) -> Matrix<Character> {
     return repairedBoard
 }
 
-enum Connection {
+enum Connection: CaseIterable {
     case north, east, south, west
 
     var inverse: Connection {
