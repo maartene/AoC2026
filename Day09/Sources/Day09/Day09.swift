@@ -28,13 +28,13 @@ func timeToPrint(_ board: Matrix<Character>) -> Int {
         "F": 5,
         "7": 7,
         "L": 11,
-        "J": 13
+        "J": 13,
     ]
 
     var result = 0
 
-    for y in 0 ..< board.height {
-        for x in 0 ..< board.width {
+    for y in 0..<board.height {
+        for x in 0..<board.width {
             let coordinate = Vector(x: x, y: y)
             let character = board[coordinate]
             if let connectionValue = connectionPrintTimeMap[character] {
@@ -101,7 +101,7 @@ extension Character {
         case "L": return [.east, .north]
         case "7": return [.west, .south]
         case "J": return [.west, .north]
-        
+
         default:
             return []
         }
@@ -127,7 +127,7 @@ func possibleValuesFor(_ coord: Vector, in board: Matrix<Character>) -> [Charact
     var result = [Character]()
 
     let potentialCircuits: [Character] = [
-        "|", "-", "J", "7", "F", "L"
+        "|", "-", "J", "7", "F", "L",
     ]
 
     for potentialCircuit in potentialCircuits {
@@ -155,8 +155,8 @@ func valueAt(_ coord: Vector, in board: Matrix<Character>) -> Character {
 func unknowns(_ board: Matrix<Character>) -> Set<Vector> {
     var result = Set<Vector>()
 
-    for y in 0 ..< board.height {
-        for x in 0 ..< board.width {
+    for y in 0..<board.height {
+        for x in 0..<board.width {
             let coordinate = Vector(x: x, y: y)
             if board[coordinate] == "." {
                 result.insert(coordinate)
@@ -189,7 +189,11 @@ func followPath(in board: Matrix<Character>, path: [Vector] = [.zero]) -> [Vecto
 
     let previousPosition = path.count > 1 ? path[path.count - 2] : nil
 
-    guard let nextPosition = nextPosition(previousPosition: previousPosition, currentPosition: currentPosition, connector: currentPositionValue) else {
+    guard
+        let nextPosition = nextPosition(
+            previousPosition: previousPosition, currentPosition: currentPosition,
+            connector: currentPositionValue)
+    else {
         //print("Could not find nextPosition")
         return []
     }
@@ -210,33 +214,35 @@ func followPath(in board: Matrix<Character>, path: [Vector] = [.zero]) -> [Vecto
 }
 
 func pathIsComplete(_ path: [Vector]) -> Bool {
-    path.count > 2 &&
-    path.last == path.first &&
-    path.first != nil
+    path.count > 2 && path.last == path.first && path.first != nil
 }
 
 func printPath(_ path: [Vector], in board: Matrix<Character>) {
     var result = board
 
-    for i in 0 ..< min(path.count, 10) {
+    for i in 0..<min(path.count, 10) {
         result.changeValue(at: path[i], to: Character(String(i)))
     }
 
     printBoard(result)
 }
 
-func canConnect(currentPosition: Vector, nextPosition: Vector, circuit: Character, in board: Matrix<Character>) -> Bool {
+func canConnect(
+    currentPosition: Vector, nextPosition: Vector, circuit: Character, in board: Matrix<Character>
+) -> Bool {
     let nextPositionValue = valueAt(nextPosition, in: board)
     if nextPositionValue == "." {
         return true
     }
 
     let nextConnections = nextPositionValue.connections.map { $0 }
-        .map { nextPosition + $0.offset  }
+        .map { nextPosition + $0.offset }
     return nextConnections.contains(currentPosition)
 }
 
-func nextPosition(previousPosition: Vector?, currentPosition: Vector, connector: Character) -> Vector? {
+func nextPosition(previousPosition: Vector?, currentPosition: Vector, connector: Character)
+    -> Vector?
+{
     guard let previousPosition else {
         switch connector {
         case "L": return currentPosition + Vector(x: 0, y: -1)
