@@ -18,8 +18,7 @@ func part2(_ input: String) -> Int? {
     let board = Matrix(convertInputToMatrixOfCharacters(input))
     let repairedBoard = repairBoard(board)
 
-    let expectedPathCount = 1 + repairedBoard.count { $0 != "#" }
-    guard let tracedBoard = tracePathThrough(repairedBoard, expectedCircuitCount: expectedPathCount) else {
+    guard let tracedBoard = tracePathThrough(repairedBoard) else {
         return nil
     }
 
@@ -128,12 +127,12 @@ extension Character {
     }
 }
 
+let potentialCircuits: [Character] = [
+    "|", "-", "J", "7", "F", "L",
+]
+
 func possibleValuesFor(_ coord: Vector, in board: Matrix<Character>) -> [Character] {
     var result = [Character]()
-
-    let potentialCircuits: [Character] = [
-        "|", "-", "J", "7", "F", "L",
-    ]
 
     for potentialCircuit in potentialCircuits {
         let hasConnectingExits = potentialCircuit.connections.allSatisfy { connection in

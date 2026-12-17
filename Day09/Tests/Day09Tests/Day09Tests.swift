@@ -171,6 +171,30 @@ import Testing
 }
 
 @Suite struct Day09SecondStarTests {
+    let board1 =
+        """
+        F-7#F7
+        L.....
+        F..JF.
+        L..7..
+        F.....
+        L-J#LJ
+        """
+
+    let board2 =
+        """
+        F7F-.....7
+        |||F..|L..
+        ..||FJL-..
+        ...LJF-..J
+        L..7#L..-7
+        F..JF-.F7|
+        |F7#L..|||
+        |||F...JLJ
+        ||||..---7
+        LJLJL----J
+        """
+
     @Test func `follow a L`() {
         let previousPosition = Vector(x: 6, y: 5)
         let currentPosition = Vector(x: 5, y: 5)
@@ -217,36 +241,10 @@ import Testing
         #expect(pathIsComplete(path))
     }
 
-    @Test func `follow a small map`() {
-        let board =
-            """
-            F-7
-            |.J
-            |.7
-            L-J
-            """
-
-        let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
-
-        let expectedPathCount = 1 + boardMatrix.count { $0 != "#" }
-        _ = tracePathThrough(boardMatrix, expectedCircuitCount: expectedPathCount)
-    }
-
     @Test func `trace path through board 2`() {
-        let board =
-            """
-            F-7#F7
-            L.....
-            F..JF.
-            L..7..
-            F.....
-            L-J#LJ
-            """
+        let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board1))
 
-        let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
-
-        let expectedPathCount = 1 + boardMatrix.count { $0 != "#" }
-        let tracedBoard = tracePathThrough(boardMatrix, expectedCircuitCount: expectedPathCount)
+        let tracedBoard = tracePathThrough(boardMatrix)
 
         let expectedBoard =
             """
@@ -264,24 +262,9 @@ import Testing
     }
 
     @Test func `trace path through board 3`() {
-        let board =
-            """
-            F7F-.....7
-            |||F..|L..
-            ..||FJL-..
-            ...LJF-..J
-            L..7#L..-7
-            F..JF-.F7|
-            |F7#L..|||
-            |||F...JLJ
-            ||||..---7
-            LJLJL----J
-            """
+        let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board2))
 
-        let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
-
-        let expectedPathCount = 1 + boardMatrix.count { $0 != "#" }
-        let tracedBoard = tracePathThrough(boardMatrix, expectedCircuitCount: expectedPathCount)
+        let tracedBoard = tracePathThrough(boardMatrix)
 
         let expectedBoard =
             """
@@ -317,67 +300,84 @@ import Testing
     }
 
     @Test func `part 2 for second example board`() {
-        let board =
+
+
+        #expect(part2(board2) == 2_663_193)
+    }
+
+    @Suite struct EdgeModelTests {
+        let board1 =
             """
-            F7F-.....7
-            |||F..|L..
-            ..||FJL-..
-            ...LJF-..J
-            L..7#L..-7
-            F..JF-.F7|
-            |F7#L..|||
-            |||F...JLJ
-            ||||..---7
-            LJLJL----J
+            F-7#F7
+            L.....
+            F..JF.
+            L..7..
+            F.....
+            L-J#LJ
             """
 
-        #expect(part2(board) == 2_663_193)
-    }
+        @Test func `after creating a new board based on a matrix of characters the values can be retrieved`() {
+            let matrix = Matrix(convertInputToMatrixOfCharacters(board1))
 
-    @Test func `early look detection`() {
-        let board =
-          """
-          F7..
-          LJ..
-          """
+            let board = Board(matrix)
 
-        let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
+            #expect(board.toMatrix == matrix)
+        }
 
-        #expect(hasSmallLoop(boardMatrix, startPosition: .zero, expectedCircuitCount: 8))
-    }
+        @Test func `for a cell in the board, the state of the edges can be determined`() {
+            let matrix = Matrix(convertInputToMatrixOfCharacters(board1))
 
-    @Test func `create a simple endpoint map`() {
-        let board =
-          """
-          F..7
-          LJ.J
-          """
+            let board = Board(matrix)
 
-        let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
+            #expect(board.edge(.east, for: .zero) == .on)
+            #expect(board.edge(.north, for: .zero) == .off)
+            #expect(board.edge(.south, for: .zero) == .on)
+            #expect(board.edge(.west, for: .zero) == .off)
 
-        let expectedEndMap = [
-            Vector.zero: SegmentEnd(otherEnd: Vector(x: 1, y: 1), length: 3),
-            Vector(x: 1, y: 1): SegmentEnd(otherEnd: .zero, length: 3),
-            Vector(x: 3, y: 0): SegmentEnd(otherEnd: Vector(x: 3, y: 1), length: 2),
-            Vector(x: 3, y: 1): SegmentEnd(otherEnd: Vector(x: 3, y: 0), length: 2),
-        ]
+            #expect(board.edge(.east, for: Vector(x: 1, y: 0)) == .on)
+            #expect(board.edge(.north, for: Vector(x: 1, y: 0)) == .off)
+            #expect(board.edge(.south, for: Vector(x: 1, y: 0)) == .off)
+            #expect(board.edge(.west, for: Vector(x: 1, y: 0)) == .on)
 
-        #expect(boardToEndsMap(boardMatrix) == expectedEndMap)
-    }
+        }
 
-    @Test func `possible values for 1,1 should no longer contain J`() {
-        let board =
-          """
-          F7..
-          L...
-          """
+        @Test func `the edges around a . cell are all unknown`() {
+            let input =
+            """
+            F.7
+            ...
+            ...
+            ...
+            L.J
+            """
+            let matrix = Matrix(convertInputToMatrixOfCharacters(input))
 
-        let boardMatrix = Matrix(convertInputToMatrixOfCharacters(board))
+            let board = Board(matrix)
 
-        let ends = boardToEndsMap(boardMatrix)
-        let possibleFor1_1 = possibleValuesFor2(Vector(x: 1, y: 1), in: boardMatrix, ends: ends, totalCells: 8)
+            #expect(board.edge(.east, for: Vector(x: 1, y: 2)) == .unknown)
+            #expect(board.edge(.north, for: Vector(x: 1, y: 2)) == .unknown)
+            #expect(board.edge(.south, for: Vector(x: 1, y: 2)) == .unknown)
+            #expect(board.edge(.west, for: Vector(x: 1, y: 2)) == .unknown)
+        }
 
-        #expect(possibleFor1_1 == [])
+        @Test func `but sometimes edges are known around . cells`() {
+            let input =
+            """
+            F.7
+            ...
+            ...
+            |..
+            L.J
+            """
+            let matrix = Matrix(convertInputToMatrixOfCharacters(input))
+
+            let board = Board(matrix)
+
+            #expect(board.edge(.south, for: Vector(x: 0, y: 2)) == .on)
+            #expect(board.edge(.north, for: Vector(x: 1, y: 3)) == .unknown)
+            #expect(board.edge(.south, for: Vector(x: 1, y: 3)) == .unknown)
+            #expect(board.edge(.west, for: Vector(x: 1, y: 3)) == .off)
+        }
     }
 }
 
