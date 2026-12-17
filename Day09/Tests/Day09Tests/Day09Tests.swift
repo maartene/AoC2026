@@ -378,6 +378,76 @@ import Testing
             #expect(board.edge(.south, for: Vector(x: 1, y: 3)) == .unknown)
             #expect(board.edge(.west, for: Vector(x: 1, y: 3)) == .off)
         }
+
+        @Test func `repair a board (different implementation of part 1`() {
+            let boardInput =
+                """
+                ...#..
+                ......
+                F...F.
+                L..7..
+                ......
+                ...#..
+                """
+
+            let boardMatrix = Matrix(convertInputToMatrixOfCharacters(boardInput))
+            var board = Board(boardMatrix)
+
+            board.repairBoard()
+
+            let expectedBoard =
+                """
+                F-7#F7
+                L.....
+                F..JF.
+                L..7..
+                F.....
+                L-J#LJ
+                """
+
+            let expectedBoardMatrix = Matrix(convertInputToMatrixOfCharacters(expectedBoard))
+
+            #expect(board.toMatrix == expectedBoardMatrix)
+        }
+
+        @Test func `repair a larger board (different implementation of part 1`() {
+            let boardInput =
+                """
+                ..........
+                .|.F..|...
+                ..|....-..
+                ...L.F-..J
+                L...#...-.
+                .....-...|
+                ..7#L..|..
+                |.........
+                ..||..-.-.
+                ..........
+                """
+
+            let boardMatrix = Matrix(convertInputToMatrixOfCharacters(boardInput))
+            var board = Board(boardMatrix)
+
+            board.repairBoard()
+
+            let expectedBoard =
+                """
+                F7F-.....7
+                |||F..|L..
+                ..||FJL-..
+                ...LJF-..J
+                L..7#L..-7
+                F..JF-.F7|
+                |F7#L..|||
+                |||F...JLJ
+                ||||..---7
+                LJLJL----J
+                """
+
+            let expectedBoardMatrix = Matrix(convertInputToMatrixOfCharacters(expectedBoard))
+
+            #expect(board.toMatrix == expectedBoardMatrix)
+        }
     }
 }
 

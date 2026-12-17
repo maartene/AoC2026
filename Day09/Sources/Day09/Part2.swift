@@ -140,8 +140,37 @@ struct Board {
     }
 
     mutating func repairBoard() {
-        var changedEdgeCount = 0
+        var changeCount: Int?
 
+        while changeCount == nil || changeCount! > 0 {
+            changeCount = 0
+            for y in 0 ..< height {
+                for x in 0 ..< width {
+                    let coord = Vector(x: x, y: y)
+                    let edges = edges(for: coord)
+                    let edgeStateCount = edges.reduce(into: [:]) { result, edge in
+                        result[edge.value, default: 0] += 1
+                    }
+                    if edgeStateCount[.on] == 2 {
+                        for edge in edges {
+                            if edge.value == .unknown {
+                                self[coord, edge.key] = .off
+                                changeCount = changeCount! + 1
+                            }
+                        }
+                    }
+
+                    if edgeStateCount[.off] == 2 {
+                        for edge in edges {
+                            if edge.value == .unknown {
+                                self[coord, edge.key] = .on
+                                changeCount = changeCount! + 1
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     subscript(coord: Vector, direction: Connection) -> EdgeState {
