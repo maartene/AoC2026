@@ -301,7 +301,6 @@ import Testing
 
     @Test func `part 2 for second example board`() {
 
-
         #expect(part2(board2) == 2_663_193)
     }
 
@@ -316,7 +315,10 @@ import Testing
             L-J#LJ
             """
 
-        @Test func `after creating a new board based on a matrix of characters the values can be retrieved`() {
+        @Test
+        func
+            `after creating a new board based on a matrix of characters the values can be retrieved`()
+        {
             let matrix = Matrix(convertInputToMatrixOfCharacters(board1))
 
             let board = Board(matrix)
@@ -343,13 +345,13 @@ import Testing
 
         @Test func `the edges around a . cell are all unknown`() {
             let input =
-            """
-            F.7
-            ...
-            ...
-            ...
-            L.J
-            """
+                """
+                F.7
+                ...
+                ...
+                ...
+                L.J
+                """
             let matrix = Matrix(convertInputToMatrixOfCharacters(input))
 
             let board = Board(matrix)
@@ -362,13 +364,13 @@ import Testing
 
         @Test func `but sometimes edges are known around . cells`() {
             let input =
-            """
-            F.7
-            ...
-            ...
-            |..
-            L.J
-            """
+                """
+                F.7
+                ...
+                ...
+                |..
+                L.J
+                """
             let matrix = Matrix(convertInputToMatrixOfCharacters(input))
 
             let board = Board(matrix)
@@ -448,6 +450,28 @@ import Testing
 
             #expect(board.toMatrix == expectedBoardMatrix)
         }
+
+        @Test func `the time to print the larger example takes 1853455`() {
+            let boardInput =
+                """
+                ..........
+                .|.F..|...
+                ..|....-..
+                ...L.F-..J
+                L...#...-.
+                .....-...|
+                ..7#L..|..
+                |.........
+                ..||..-.-.
+                ..........
+                """
+
+            let boardMatrix = Matrix(convertInputToMatrixOfCharacters(boardInput))
+            var board = Board(boardMatrix)
+
+            board.repairBoard()
+
+            #expect(timeToPrint(board.toMatrix) == 1_853_455)
+        }
     }
 }
-
