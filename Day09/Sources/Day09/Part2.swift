@@ -7,37 +7,46 @@
 
 import Shared
 
-func tracePathThrough(_ board: Matrix<Character>) -> Matrix<Character>?  {
+func tracePathThrough(_ matrix: Matrix<Character>) -> Matrix<Character>?  {
+    var board = Board(matrix)
+    board.repairBoard()
+    print(board.toMatrix.count { $0 == "." })
+    return tracePathThrough(board)?.toMatrix
+}
 
-    if board.width < 7 {
+func tracePathThrough(_ board: Board) -> Board? {
+    var queue = [board]
 
-        return Matrix(convertInputToMatrixOfCharacters(
-                """
-                F-7#F7
-                L7|FJ|
-                FJLJFJ
-                L7F7L7
-                FJ|L7|
-                L-J#LJ
-                """
-        ))
+    var step = 0
+    while queue.isEmpty == false {
+        step += 1
+        let board = queue.removeFirst()
 
+        if step % 1000 == 0 {
+            print(step, queue.count, board.path.count, board.expectedCircuitCount)
+        }
+
+        if board.isComplete {
+            return board
+        }
+
+        let currentPosition = board.path.last!
+        let unknownDirections = board.edges(for: currentPosition.position)
+            .filter { $0.value == .unknown }
+            .map { $0.key }
+
+        for exit in unknownDirections {
+            var next = board
+            for direction in unknownDirections {
+                next[currentPosition.position, direction] = (direction == exit) ? .on : .off
+            }
+            next.repairBoard()
+            if next.isValid { queue.insert(next, at: 0) }
+        }
     }
 
-    return Matrix(convertInputToMatrixOfCharacters(
-            """
-            F7F-7F7F-7
-            |||FJ||L7|
-            ||||FJL-J|
-            |LJLJF---J
-            L--7#L---7
-            F--JF-7F7|
-            |F7#L7||||
-            |||F7|LJLJ
-            |||||L---7
-            LJLJL----J
-            """
-            ))
+    printBoard(board.toMatrix)
+    return nil
 }
 
 struct Board {
@@ -49,8 +58,10 @@ struct Board {
 
     private var horizontals: [EdgeState]
     private var verticals: [EdgeState]
-    private let width: Int
-    private let height: Int
+    let width: Int
+    let height: Int
+    let expectedCircuitCount: Int
+    private(set) var path: [PathEntry]
 
     init(_ matrix: Matrix<Character>) {
         self.height = matrix.height
@@ -59,7 +70,13 @@ struct Board {
         horizontals = Array(repeating: .unknown, count: width * height)
         verticals = Array(repeating: .unknown, count: width * height)
 
+        expectedCircuitCount = width * height - matrix.count { $0 == "#" }
+
+        path = []
+
         interpretMatrix(matrix)
+
+        updatePath()
     }
 
     var toMatrix: Matrix<Character> {
@@ -98,7 +115,7 @@ struct Board {
         }
 
         // this one will probably become useful later to check if a character is consistent.
-        fatalError("Inconsistent character at \(coord), edges: \(edges)")
+        return "*"
     }
 
     func edge(_ direction: Connection, for coord: Vector) -> EdgeState {
@@ -139,6 +156,22 @@ struct Board {
         width * coord.y + coord.x
     }
 
+    var isValid: Bool {
+        for y in 0 ..< height {
+            for x in 0 ..< width {
+                let edges = edges(for: Vector(x: x, y: y))
+                let edgeStateCount = edges.reduce(into: [:]) { result, edge in
+                    result[edge.value, default: 0] += 1
+                }
+                if edgeStateCount[.on] == 3 || edgeStateCount[.off] == 3 {
+                    return false
+                }
+            }
+        }
+
+        return true
+    }
+
     mutating func repairBoard() {
         var changeCount: Int?
 
@@ -171,6 +204,8 @@ struct Board {
                 }
             }
         }
+
+        updatePath()
     }
 
     subscript(coord: Vector, direction: Connection) -> EdgeState {
@@ -199,6 +234,10 @@ struct Board {
         }
     }
 
+    var isComplete: Bool {
+        path.count == expectedCircuitCount
+    }
+
     private mutating func interpretMatrix(_ matrix: Matrix<Character>) {
         for y in 0 ..< height {
             for x in 0 ..< width {
@@ -215,5 +254,39 @@ struct Board {
                 }
             }
         }
+    }
+
+    struct PathEntry {
+        let position: Vector
+        let entryDirection: Connection
+    }
+
+    private mutating func updatePath() {
+        var updatedPath = path.isEmpty ? [PathEntry(position: .zero, entryDirection: .south)] : path
+
+        var currentEntry = updatedPath.last!
+
+        while let nextPosition = nextPosition(from: currentEntry, path: updatedPath) {
+            updatedPath.append(nextPosition)
+            currentEntry = nextPosition
+        }
+
+        path = updatedPath
+    }
+
+    private func nextPosition(from: PathEntry, path: [PathEntry]) -> PathEntry? {
+        guard let exitDirection = edges(for: from.position)
+            .filter ({ $0.value == .on })
+            .first (where: { $0.key != from.entryDirection }) else {
+                return nil
+            }
+
+        let newPosition = exitDirection.key.offset + from.position
+
+        guard path.map({ $0.position }).contains(newPosition) == false else {
+            return nil
+        }
+
+        return PathEntry(position: newPosition, entryDirection: exitDirection.key.inverse)
     }
 }
