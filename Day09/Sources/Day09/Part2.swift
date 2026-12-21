@@ -8,10 +8,9 @@
 import Shared
 
 func tracePathThrough(_ matrix: Matrix<Character>) -> Matrix<Character>?  {
-    var board = Board(matrix)
+    var board = try! Board(matrix)
     do {
         try board.repairBoard()
-        print(board.toMatrix.count { $0 == "." } )
         return tracePathThrough(board)?.toMatrix
     } catch {
         return nil
@@ -24,37 +23,43 @@ func tracePathThrough(_ board: Board) -> Board? {
     var step = 0
     var illegalBoardCount = 0
     var smallLoopCount = 0
+    var contradictionCount = 0
     while queue.isEmpty == false {
         step += 1
         let board = queue.removeFirst()
 
-        if step % 1000 == 0 {
-            print("Step: \(step), Queue: \(queue.count), Path: \(board.path.count)/\(board.expectedCircuitCount), Illegal boards: \(illegalBoardCount), Small loops: \(smallLoopCount)")
+        if step % 100 == 0 {
+            print("Step: \(step), Queue: \(queue.count), Main path: \(board.unionFind.setSize(of: 0))/\(board.expectedCircuitCount), Illegal boards: \(illegalBoardCount), Small loops: \(smallLoopCount), Contradiction: \(contradictionCount)")
         }
 
         if board.isComplete {
             return board
         }
 
-        let currentPosition = board.path.last!
-        let unknownDirections = board.edges(for: currentPosition.position)
+        guard let currentPosition = board.firstPositionWithOneOn else {
+            continue
+        }
+
+
+        let unknownDirections = board.edges(for: currentPosition)
             .filter { $0.1 == .unknown }
             .map { $0.0 }
 
         for exit in unknownDirections {
             var next = board
-            for direction in unknownDirections {
-                next[currentPosition.position, direction] = (direction == exit) ? .on : .off
-            }
             do {
-                try next.repairBoard()
-                if next.hasSmallLoop == false {
-                    queue.insert(next, at: 0)
-                } else {
-                    smallLoopCount += 1
+                for direction in unknownDirections {
+                    try next.setEdge(currentPosition, direction, to: (direction == exit) ? .on : .off)
                 }
+
+                try next.repairBoard()
+                queue.insert(next, at: 0)
             } catch {
-                illegalBoardCount += 1
+                switch error {
+                case .smallLoop: smallLoopCount += 1
+                case .contradition: contradictionCount += 1
+                case .illegalBoard: illegalBoardCount += 1
+                }
             }
         }
     }
@@ -75,9 +80,10 @@ struct Board {
     let width: Int
     let height: Int
     let expectedCircuitCount: Int
-    private(set) var path: [PathEntry]
+    private(set) var unionFind: UnionFind
+    private(set) var isComplete: Bool = false
 
-    init(_ matrix: Matrix<Character>) {
+    init(_ matrix: Matrix<Character>) throws {
         self.height = matrix.height
         self.width = matrix.width
 
@@ -86,11 +92,9 @@ struct Board {
 
         expectedCircuitCount = width * height - matrix.count { $0 == "#" }
 
-        path = []
+        unionFind = UnionFind(count: width * height)
 
-        interpretMatrix(matrix)
-
-        updatePath()
+        try interpretMatrix(matrix)
     }
 
     var toMatrix: Matrix<Character> {
@@ -172,9 +176,11 @@ struct Board {
 
     enum BoardError: Error {
         case illegalBoard
+        case contradition
+        case smallLoop
     }
 
-    mutating func repairBoard() throws {
+    mutating func repairBoard() throws(BoardError) {
         var changeCount: Int?
 
         while changeCount == nil || changeCount! > 0 {
@@ -193,7 +199,7 @@ struct Board {
                     if onCount == 2 {
                         for edge in edges {
                             if edge.1 == .unknown {
-                                self[coord, edge.0] = .off
+                                try setEdge(coord, edge.0, to: .off)
                                 changeCount = changeCount! + 1
                             }
                         }
@@ -202,7 +208,7 @@ struct Board {
                     if offCount == 2 {
                         for edge in edges {
                             if edge.1 == .unknown {
-                                self[coord, edge.0] = .on
+                                try setEdge(coord, edge.0, to: .on)
                                 changeCount = changeCount! + 1
                             }
                         }
@@ -210,41 +216,57 @@ struct Board {
                 }
             }
         }
-
-        updatePath()
     }
 
     subscript(coord: Vector, direction: Connection) -> EdgeState {
-        set {
-            switch direction {
-            case .north:
-                if coord.y > 0 {
-                    verticals[indexFor(coord + Vector(x: 0, y: -1))] = newValue
-                }
-            case .east:
-                if coord.x < width - 1 {
-                    horizontals[indexFor(coord)] = newValue
-                }
-            case .south:
-                if coord.y < height - 1 {
-                    verticals[indexFor(coord)] = newValue
-                }
-            case .west:
-                if coord.x > 0 {
-                    horizontals[indexFor(coord + .left)] = newValue
-                }
-            }
-        }
         get {
             edge(direction, for: coord)
         }
     }
 
-    var isComplete: Bool {
-        path.count == expectedCircuitCount
+    mutating func setEdge(_ coord: Vector, _ direction: Connection, to state: EdgeState) throws(BoardError) {
+        let current = self[coord, direction]
+
+        guard current != state else {
+            return
+        }
+
+        guard current == .unknown else {
+            throw BoardError.contradition
+        }
+
+        if state == .on {
+            let a = indexFor(coord), b = indexFor(coord + direction.offset)
+            if unionFind.find(a) == unionFind.find(b) {
+                guard unionFind.setSize(of: a) == expectedCircuitCount else {
+                    throw BoardError.smallLoop
+                }  // small loop
+                isComplete = true                                                          // the full loop
+            }
+            _ = unionFind.union(a, b)
+        }
+
+        switch direction {
+        case .north:
+            if coord.y > 0 {
+                verticals[indexFor(coord + Vector(x: 0, y: -1))] = state
+            }
+        case .east:
+            if coord.x < width - 1 {
+                horizontals[indexFor(coord)] = state
+            }
+        case .south:
+            if coord.y < height - 1 {
+                verticals[indexFor(coord)] = state
+            }
+        case .west:
+            if coord.x > 0 {
+                horizontals[indexFor(coord + .left)] = state
+            }
+        }
     }
 
-    private mutating func interpretMatrix(_ matrix: Matrix<Character>) {
+    private mutating func interpretMatrix(_ matrix: Matrix<Character>) throws(BoardError) {
         for y in 0 ..< height {
             for x in 0 ..< width {
                 let coord = Vector(x: x, y: y)
@@ -252,85 +274,26 @@ struct Board {
 
                 if circuit != "." {
                     for connection in circuit.connections {
-                        self[coord, connection] = .on
+                        try setEdge(coord, connection, to: .on)
+
                     }
                     for connection in circuit.blocks {
-                        self[coord, connection] = .off
+                        try setEdge(coord, connection, to: .off)
                     }
                 }
             }
         }
     }
 
-    struct PathEntry {
-        let position: Vector
-        let entryDirection: Connection
-    }
-
-    private mutating func updatePath() {
-        var updatedPath = path.isEmpty ? [PathEntry(position: .zero, entryDirection: .south)] : path
-
-        var currentEntry = updatedPath.last!
-
-        while let nextPosition = nextPosition(from: currentEntry, path: updatedPath) {
-            updatedPath.append(nextPosition)
-            currentEntry = nextPosition
-        }
-
-        path = updatedPath
-    }
-
-    private func nextPosition(from: PathEntry, path: [PathEntry]? = nil) -> PathEntry? {
-        guard let exitDirection = edges(for: from.position)
-            .filter ({ $0.1 == .on })
-            .first (where: { $0.0 != from.entryDirection }) else {
-                return nil
-            }
-
-        let newPosition = exitDirection.0.offset + from.position
-
-        if let path, path.map({ $0.position }).contains(newPosition) {
-            return nil
-        }
-
-        return PathEntry(position: newPosition, entryDirection: exitDirection.0.inverse)
-    }
-
-    var hasSmallLoop: Bool {
-        var seen = [Bool](repeating: false, count: width * height)
+    var firstPositionWithOneOn: Vector? {
         for y in 0 ..< height {
             for x in 0 ..< width {
                 let coord = Vector(x: x, y: y)
-                let index  = indexFor(coord)
-
-                if seen[index] == false && edges(for: coord).count(where: { $0.1 == .on }) == 2 {
-                    let startPosition = PathEntry(position: coord, entryDirection: edges(for: coord).first { $0.1 == .on }!.0)
-                    var length = 1
-                    var position = startPosition
-                    seen[index] = true
-                    while let nextPosition = nextPosition(from: position) {
-                        length += 1
-                        position = nextPosition
-
-                        if position.position == startPosition.position {
-                            return length < expectedCircuitCount
-                        }
-
-                        let nextIndex = indexFor(nextPosition.position)
-                        if seen[nextIndex] { break }
-                        seen[nextIndex] = true
-                    }
+                if edges(for: coord).count(where: { $0.1 == .on } ) == 1 {
+                    return coord
                 }
             }
-
         }
-
-        return false
-//        for cell with exactly 2 `on` sides, where !seen[c]:
-//                walk along `on` edges from c, marking cells as seen,
-//                until you reach a cell with fewer than 2 `on` sides (an open end) or get back to c
-//                if you got back to c and the walk length < expectedCircuitCount → return true
-//            return false
-//        }
+        return nil
     }
 }

@@ -317,19 +317,19 @@ import Testing
 
         @Test
         func
-            `after creating a new board based on a matrix of characters the values can be retrieved`()
+            `after creating a new board based on a matrix of characters the values can be retrieved`() throws
         {
             let matrix = Matrix(convertInputToMatrixOfCharacters(board1))
 
-            let board = Board(matrix)
+            let board = try Board(matrix)
 
             #expect(board.toMatrix == matrix)
         }
 
-        @Test func `for a cell in the board, the state of the edges can be determined`() {
+        @Test func `for a cell in the board, the state of the edges can be determined`() throws {
             let matrix = Matrix(convertInputToMatrixOfCharacters(board1))
 
-            let board = Board(matrix)
+            let board = try Board(matrix)
 
             #expect(board.edge(.east, for: .zero) == .on)
             #expect(board.edge(.north, for: .zero) == .off)
@@ -343,7 +343,7 @@ import Testing
 
         }
 
-        @Test func `the edges around a . cell are all unknown`() {
+        @Test func `the edges around a . cell are all unknown`() throws {
             let input =
                 """
                 F.7
@@ -354,7 +354,7 @@ import Testing
                 """
             let matrix = Matrix(convertInputToMatrixOfCharacters(input))
 
-            let board = Board(matrix)
+            let board = try Board(matrix)
 
             #expect(board.edge(.east, for: Vector(x: 1, y: 2)) == .unknown)
             #expect(board.edge(.north, for: Vector(x: 1, y: 2)) == .unknown)
@@ -362,7 +362,7 @@ import Testing
             #expect(board.edge(.west, for: Vector(x: 1, y: 2)) == .unknown)
         }
 
-        @Test func `but sometimes edges are known around . cells`() {
+        @Test func `but sometimes edges are known around . cells`() throws {
             let input =
                 """
                 F.7
@@ -373,7 +373,7 @@ import Testing
                 """
             let matrix = Matrix(convertInputToMatrixOfCharacters(input))
 
-            let board = Board(matrix)
+            let board = try Board(matrix)
 
             #expect(board.edge(.south, for: Vector(x: 0, y: 2)) == .on)
             #expect(board.edge(.north, for: Vector(x: 1, y: 3)) == .unknown)
@@ -393,7 +393,7 @@ import Testing
                 """
 
             let boardMatrix = Matrix(convertInputToMatrixOfCharacters(boardInput))
-            var board = Board(boardMatrix)
+            var board = try Board(boardMatrix)
 
             try board.repairBoard()
 
@@ -428,7 +428,7 @@ import Testing
                 """
 
             let boardMatrix = Matrix(convertInputToMatrixOfCharacters(boardInput))
-            var board = Board(boardMatrix)
+            var board = try Board(boardMatrix)
 
             try board.repairBoard()
 
@@ -467,35 +467,37 @@ import Testing
                 """
 
             let boardMatrix = Matrix(convertInputToMatrixOfCharacters(boardInput))
-            var board = Board(boardMatrix)
+            var board = try Board(boardMatrix)
 
             try board.repairBoard()
 
             #expect(timeToPrint(board.toMatrix) == 1_853_455)
         }
 
-        @Test func `board with a small loop`() {
+        @Test func `board with a small loop`() throws {
             let input =
             """
             F7...
             LJ...
             """
 
-            let board = Board(Matrix(convertInputToMatrixOfCharacters(input)))
+            let error = #expect(throws: Board.BoardError.self) {
+                _ = try Board(Matrix(convertInputToMatrixOfCharacters(input)))
+            }
 
-            #expect(board.hasSmallLoop)
+            #expect(error == .smallLoop)
         }
 
-        @Test func `board without a small loop`() {
+        @Test func `board without a small loop`() throws {
             let input =
             """
             F7
             LJ
             """
 
-            let board = Board(Matrix(convertInputToMatrixOfCharacters(input)))
+            let board = try Board(Matrix(convertInputToMatrixOfCharacters(input)))
 
-            #expect(board.hasSmallLoop == false)
+            #expect(board.isComplete == true)
         }
     }
 }
