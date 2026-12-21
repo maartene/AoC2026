@@ -381,7 +381,7 @@ import Testing
             #expect(board.edge(.west, for: Vector(x: 1, y: 3)) == .off)
         }
 
-        @Test func `repair a board (different implementation of part 1`() {
+        @Test func `repair a board (different implementation of part 1`() throws {
             let boardInput =
                 """
                 ...#..
@@ -395,7 +395,7 @@ import Testing
             let boardMatrix = Matrix(convertInputToMatrixOfCharacters(boardInput))
             var board = Board(boardMatrix)
 
-            board.repairBoard()
+            try board.repairBoard()
 
             let expectedBoard =
                 """
@@ -412,7 +412,7 @@ import Testing
             #expect(board.toMatrix == expectedBoardMatrix)
         }
 
-        @Test func `repair a larger board (different implementation of part 1`() {
+        @Test func `repair a larger board (different implementation of part 1`() throws {
             let boardInput =
                 """
                 ..........
@@ -430,7 +430,7 @@ import Testing
             let boardMatrix = Matrix(convertInputToMatrixOfCharacters(boardInput))
             var board = Board(boardMatrix)
 
-            board.repairBoard()
+            try board.repairBoard()
 
             let expectedBoard =
                 """
@@ -451,7 +451,7 @@ import Testing
             #expect(board.toMatrix == expectedBoardMatrix)
         }
 
-        @Test func `the time to print the larger example takes 1853455`() {
+        @Test func `the time to print the larger example takes 1853455`() throws {
             let boardInput =
                 """
                 ..........
@@ -469,9 +469,33 @@ import Testing
             let boardMatrix = Matrix(convertInputToMatrixOfCharacters(boardInput))
             var board = Board(boardMatrix)
 
-            board.repairBoard()
+            try board.repairBoard()
 
             #expect(timeToPrint(board.toMatrix) == 1_853_455)
+        }
+
+        @Test func `board with a small loop`() {
+            let input =
+            """
+            F7...
+            LJ...
+            """
+
+            let board = Board(Matrix(convertInputToMatrixOfCharacters(input)))
+
+            #expect(board.hasSmallLoop)
+        }
+
+        @Test func `board without a small loop`() {
+            let input =
+            """
+            F7
+            LJ
+            """
+
+            let board = Board(Matrix(convertInputToMatrixOfCharacters(input)))
+
+            #expect(board.hasSmallLoop == false)
         }
     }
 }

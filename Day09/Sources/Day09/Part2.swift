@@ -9,21 +9,27 @@ import Shared
 
 func tracePathThrough(_ matrix: Matrix<Character>) -> Matrix<Character>?  {
     var board = Board(matrix)
-    board.repairBoard()
-    print(board.toMatrix.count { $0 == "." })
-    return tracePathThrough(board)?.toMatrix
+    do {
+        try board.repairBoard()
+        print(board.toMatrix.count { $0 == "." } )
+        return tracePathThrough(board)?.toMatrix
+    } catch {
+        return nil
+    }
 }
 
 func tracePathThrough(_ board: Board) -> Board? {
     var queue = [board]
 
     var step = 0
+    var illegalBoardCount = 0
+    var smallLoopCount = 0
     while queue.isEmpty == false {
         step += 1
         let board = queue.removeFirst()
 
         if step % 1000 == 0 {
-            print(step, queue.count, board.path.count, board.expectedCircuitCount)
+            print("Step: \(step), Queue: \(queue.count), Path: \(board.path.count)/\(board.expectedCircuitCount), Illegal boards: \(illegalBoardCount), Small loops: \(smallLoopCount)")
         }
 
         if board.isComplete {
@@ -32,16 +38,24 @@ func tracePathThrough(_ board: Board) -> Board? {
 
         let currentPosition = board.path.last!
         let unknownDirections = board.edges(for: currentPosition.position)
-            .filter { $0.value == .unknown }
-            .map { $0.key }
+            .filter { $0.1 == .unknown }
+            .map { $0.0 }
 
         for exit in unknownDirections {
             var next = board
             for direction in unknownDirections {
                 next[currentPosition.position, direction] = (direction == exit) ? .on : .off
             }
-            next.repairBoard()
-            if next.isValid { queue.insert(next, at: 0) }
+            do {
+                try next.repairBoard()
+                if next.hasSmallLoop == false {
+                    queue.insert(next, at: 0)
+                } else {
+                    smallLoopCount += 1
+                }
+            } catch {
+                illegalBoardCount += 1
+            }
         }
     }
 
@@ -98,17 +112,17 @@ struct Board {
 
         let edges = edges(for: coord)
 
-        if edges.values.contains(.unknown) {
+        if edges.contains(where: { $0.1 == .unknown }) {
             return "."
         }
 
-        if edges.values.allSatisfy( {$0 == .off} ) {
+        if edges.allSatisfy( {$0.1 == .off} ) {
             return "#"
         }
 
         if let character = potentialCircuits.first(where: {
             $0.connections.allSatisfy { connection in
-                edges[connection] == .on
+                edges.contains(where: { $0.0 == connection && $0.1 == .on })
             }
         }) {
             return character
@@ -147,32 +161,20 @@ struct Board {
         }
     }
 
-    func edges(for coord: Vector) -> [Connection: EdgeState] {
-        Connection.allCases.reduce(into: [:]) { result, connection in
-            result[connection] = self[coord, connection]
+    func edges(for coord: Vector) -> [(Connection, EdgeState)] {
+        Connection.allCases.map {
+            ($0, self[coord, $0])
         }
     }
     private func indexFor(_ coord: Vector) -> Int {
         width * coord.y + coord.x
     }
 
-    var isValid: Bool {
-        for y in 0 ..< height {
-            for x in 0 ..< width {
-                let edges = edges(for: Vector(x: x, y: y))
-                let edgeStateCount = edges.reduce(into: [:]) { result, edge in
-                    result[edge.value, default: 0] += 1
-                }
-                if edgeStateCount[.on] == 3 || edgeStateCount[.off] == 3 {
-                    return false
-                }
-            }
-        }
-
-        return true
+    enum BoardError: Error {
+        case illegalBoard
     }
 
-    mutating func repairBoard() {
+    mutating func repairBoard() throws {
         var changeCount: Int?
 
         while changeCount == nil || changeCount! > 0 {
@@ -181,22 +183,26 @@ struct Board {
                 for x in 0 ..< width {
                     let coord = Vector(x: x, y: y)
                     let edges = edges(for: coord)
-                    let edgeStateCount = edges.reduce(into: [:]) { result, edge in
-                        result[edge.value, default: 0] += 1
+                    let onCount = edges.count { $0.1 == .on }
+                    let offCount = edges.count { $0.1 == .off }
+
+                    if onCount == 3 || offCount == 3 {
+                        throw BoardError.illegalBoard
                     }
-                    if edgeStateCount[.on] == 2 {
+
+                    if onCount == 2 {
                         for edge in edges {
-                            if edge.value == .unknown {
-                                self[coord, edge.key] = .off
+                            if edge.1 == .unknown {
+                                self[coord, edge.0] = .off
                                 changeCount = changeCount! + 1
                             }
                         }
                     }
 
-                    if edgeStateCount[.off] == 2 {
+                    if offCount == 2 {
                         for edge in edges {
-                            if edge.value == .unknown {
-                                self[coord, edge.key] = .on
+                            if edge.1 == .unknown {
+                                self[coord, edge.0] = .on
                                 changeCount = changeCount! + 1
                             }
                         }
@@ -274,19 +280,57 @@ struct Board {
         path = updatedPath
     }
 
-    private func nextPosition(from: PathEntry, path: [PathEntry]) -> PathEntry? {
+    private func nextPosition(from: PathEntry, path: [PathEntry]? = nil) -> PathEntry? {
         guard let exitDirection = edges(for: from.position)
-            .filter ({ $0.value == .on })
-            .first (where: { $0.key != from.entryDirection }) else {
+            .filter ({ $0.1 == .on })
+            .first (where: { $0.0 != from.entryDirection }) else {
                 return nil
             }
 
-        let newPosition = exitDirection.key.offset + from.position
+        let newPosition = exitDirection.0.offset + from.position
 
-        guard path.map({ $0.position }).contains(newPosition) == false else {
+        if let path, path.map({ $0.position }).contains(newPosition) {
             return nil
         }
 
-        return PathEntry(position: newPosition, entryDirection: exitDirection.key.inverse)
+        return PathEntry(position: newPosition, entryDirection: exitDirection.0.inverse)
+    }
+
+    var hasSmallLoop: Bool {
+        var seen = [Bool](repeating: false, count: width * height)
+        for y in 0 ..< height {
+            for x in 0 ..< width {
+                let coord = Vector(x: x, y: y)
+                let index  = indexFor(coord)
+
+                if seen[index] == false && edges(for: coord).count(where: { $0.1 == .on }) == 2 {
+                    let startPosition = PathEntry(position: coord, entryDirection: edges(for: coord).first { $0.1 == .on }!.0)
+                    var length = 1
+                    var position = startPosition
+                    seen[index] = true
+                    while let nextPosition = nextPosition(from: position) {
+                        length += 1
+                        position = nextPosition
+
+                        if position.position == startPosition.position {
+                            return length < expectedCircuitCount
+                        }
+
+                        let nextIndex = indexFor(nextPosition.position)
+                        if seen[nextIndex] { break }
+                        seen[nextIndex] = true
+                    }
+                }
+            }
+
+        }
+
+        return false
+//        for cell with exactly 2 `on` sides, where !seen[c]:
+//                walk along `on` edges from c, marking cells as seen,
+//                until you reach a cell with fewer than 2 `on` sides (an open end) or get back to c
+//                if you got back to c and the walk length < expectedCircuitCount → return true
+//            return false
+//        }
     }
 }
