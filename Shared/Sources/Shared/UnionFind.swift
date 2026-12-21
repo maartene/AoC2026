@@ -5,16 +5,16 @@
 //  Created by Maarten Engels on 21/12/2026.
 //
 
-struct UnionFind {
+public struct UnionFind {
     private var parent: [Int]
     private var size: [Int]
 
-    init(count: Int)  {     // every element is its own root, size 1
+    public init(count: Int)  {     // every element is its own root, size 1
         size = [Int](repeating: 1, count: count)
         parent = Array(0 ..< count)
     }
 
-    func find(_ i: Int) -> Int {
+    public func find(_ i: Int) -> Int {
         var _parent = parent[i]
         while _parent != parent[_parent] {
             _parent = parent[_parent]
@@ -23,7 +23,7 @@ struct UnionFind {
         return _parent
     }
 
-    mutating func union(_ a: Int, _ b: Int) -> Int {
+    public mutating func union(_ a: Int, _ b: Int) -> Int {
         let rootA = find(a)
         let rootB = find(b)
 
@@ -38,7 +38,7 @@ struct UnionFind {
         return big
     }
 
-    func setSize(of i: Int) -> Int {
+    public func setSize(of i: Int) -> Int {
         size[find(i)]
     }
 }
