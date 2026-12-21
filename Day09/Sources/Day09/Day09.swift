@@ -4,25 +4,36 @@ import Shared
 struct App {
     static func main() {
         print("Part 1: ", part1(input))
-        print("Part 2: ", part2(input) ?? "Unable to trace path")
+        print("Part 2: ", part2(input) ?? "Failed to trace path")
     }
 }
 
 func part1(_ input: String) -> Int {
-    let board = Matrix(convertInputToMatrixOfCharacters(input))
-    let repairedBoard = repairBoard(board)
-    return timeToPrint(repairedBoard)
+    let boardMatrix = Matrix(convertInputToMatrixOfCharacters(input))
+
+    do {
+        var board = try Board(boardMatrix)
+        try board.repairBoard()
+        return timeToPrint(board.toMatrix)
+    } catch {
+        fatalError("Error repairing board: \(error)")
+    }
 }
 
 func part2(_ input: String) -> Int? {
-    let board = Matrix(convertInputToMatrixOfCharacters(input))
-    let repairedBoard = repairBoard(board)
+    let boardMatrix = Matrix(convertInputToMatrixOfCharacters(input))
 
-    guard let tracedBoard = tracePathThrough(repairedBoard) else {
-        return nil
+    do {
+        let board = try Board(boardMatrix)
+
+        guard let tracedBoard = tracePathThrough(board) else {
+            return nil
+        }
+
+        return timeToPrint(tracedBoard.toMatrix)
+    } catch {
+        fatalError("Error repairing board: \(error)")
     }
-
-    return timeToPrint(tracedBoard)
 }
 
 func timeToPrint(_ board: Matrix<Character>) -> Int {
@@ -51,26 +62,55 @@ func timeToPrint(_ board: Matrix<Character>) -> Int {
     return result
 }
 
-func repairBoard(_ board: Matrix<Character>) -> Matrix<Character> {
-    var repairedBoard = board
+func tracePathThrough(_ board: Board) -> Board? {
+    var queue = [board]
 
-    var unknownsRemaining = unknowns(repairedBoard)
-    var unknownCount = Int.max
+    var step = 0
+    var illegalBoardCount = 0
+    var smallLoopCount = 0
+    var contradictionCount = 0
+    while queue.isEmpty == false {
+        step += 1
+        let board = queue.removeFirst()
 
-    while unknownsRemaining.count < unknownCount {
-        unknownCount = unknownsRemaining.count
-
-        for unknown in unknownsRemaining {
-            let possibleValues = possibleValuesFor(unknown, in: repairedBoard)
-            if possibleValues.count == 1 {
-                repairedBoard.changeValue(at: unknown, to: possibleValues[0])
-            }
+        if step % 100 == 0 {
+            print("Step: \(step), Queue: \(queue.count), Main path: \(board.unionFind.setSize(of: 0))/\(board.expectedCircuitCount), Illegal boards: \(illegalBoardCount), Small loops: \(smallLoopCount), Contradiction: \(contradictionCount)")
         }
 
-        unknownsRemaining = unknowns(repairedBoard)
+        if board.isComplete {
+            return board
+        }
+
+        guard let currentPosition = board.firstPositionWithOneOn else {
+            continue
+        }
+
+
+        let unknownDirections = board.edges(for: currentPosition)
+            .filter { $0.1 == .unknown }
+            .map { $0.0 }
+
+        for exit in unknownDirections {
+            var next = board
+            do {
+                for direction in unknownDirections {
+                    try next.setEdge(currentPosition, direction, to: (direction == exit) ? .on : .off)
+                }
+
+                try next.repairBoard()
+                queue.insert(next, at: 0)
+            } catch {
+                switch error {
+                case .smallLoop: smallLoopCount += 1
+                case .contradition: contradictionCount += 1
+                case .illegalBoard: illegalBoardCount += 1
+                }
+            }
+        }
     }
 
-    return repairedBoard
+    printBoard(board.toMatrix)
+    return nil
 }
 
 enum Connection: CaseIterable {
@@ -131,46 +171,6 @@ let potentialCircuits: [Character] = [
     "|", "-", "J", "7", "F", "L",
 ]
 
-func possibleValuesFor(_ coord: Vector, in board: Matrix<Character>) -> [Character] {
-    var result = [Character]()
-
-    for potentialCircuit in potentialCircuits {
-        let hasConnectingExits = potentialCircuit.connections.allSatisfy { connection in
-            let valueAtTargetLocation = valueAt(coord + connection.offset, in: board)
-            return valueAtTargetLocation.connections.map { $0.inverse }.contains(connection)
-        }
-        let blocksExits = potentialCircuit.blocks.allSatisfy { blocks in
-            let valueAtTargetLocation = valueAt(coord + blocks.offset, in: board)
-            return valueAtTargetLocation.blocks.map { $0.inverse }.contains(blocks)
-        }
-
-        if hasConnectingExits && blocksExits {
-            result.append(potentialCircuit)
-        }
-    }
-
-    return result
-}
-
-func valueAt(_ coord: Vector, in board: Matrix<Character>) -> Character {
-    board.safeRetrieveValue(at: coord) ?? "#"
-}
-
-func unknowns(_ board: Matrix<Character>) -> Set<Vector> {
-    var result = Set<Vector>()
-
-    for y in 0..<board.height {
-        for x in 0..<board.width {
-            let coordinate = Vector(x: x, y: y)
-            if board[coordinate] == "." {
-                result.insert(coordinate)
-            }
-        }
-    }
-
-    return result
-}
-
 func printBoard(_ board: Matrix<Character>) {
     for row in board.rows {
         var line = ""
@@ -179,128 +179,4 @@ func printBoard(_ board: Matrix<Character>) {
         }
         print(line)
     }
-}
-
-func followPath(in board: Matrix<Character>, path: [Vector] = [.zero]) -> [Vector] {
-    guard let currentPosition = path.last else {
-        return []
-    }
-
-    let currentPositionValue = valueAt(currentPosition, in: board)
-    if currentPositionValue == "." {
-        return path
-    }
-
-    let previousPosition = path.count > 1 ? path[path.count - 2] : nil
-
-    guard
-        let nextPosition = nextPosition(
-            previousPosition: previousPosition, currentPosition: currentPosition,
-            connector: currentPositionValue)
-    else {
-        //print("Could not find nextPosition")
-        return []
-    }
-
-    guard path.dropFirst().contains(nextPosition) == false else {
-        //print("Circular path", nextPosition)
-        return []
-    }
-
-    var updatedPath = path
-    updatedPath.append(nextPosition)
-    if pathIsComplete(updatedPath) {
-        //print("Return complete path: \(path)")
-        return updatedPath
-    }
-
-    return followPath(in: board, path: updatedPath)
-}
-
-func pathIsComplete(_ path: [Vector]) -> Bool {
-    path.count > 2 && path.last == path.first && path.first != nil
-}
-
-func printPath(_ path: [Vector], in board: Matrix<Character>) {
-    var result = board
-
-    for i in 0..<min(path.count, 10) {
-        result.changeValue(at: path[i], to: Character(String(i)))
-    }
-
-    printBoard(result)
-}
-
-func canConnect(
-    currentPosition: Vector, nextPosition: Vector, circuit: Character, in board: Matrix<Character>
-) -> Bool {
-    let nextPositionValue = valueAt(nextPosition, in: board)
-    if nextPositionValue == "." {
-        return true
-    }
-
-    let nextConnections = nextPositionValue.connections.map { $0 }
-        .map { nextPosition + $0.offset }
-    return nextConnections.contains(currentPosition)
-}
-
-func nextPosition(previousPosition: Vector?, currentPosition: Vector, connector: Character)
-    -> Vector?
-{
-    guard let previousPosition else {
-        switch connector {
-        case "L": return currentPosition + Vector(x: 0, y: -1)
-        case "J": return currentPosition + Vector(x: 0, y: -1)
-        case "F": return currentPosition + Vector(x: 0, y: 1)
-        case "7": return currentPosition + Vector(x: 0, y: 1)
-        case "|": return currentPosition + Vector(x: 0, y: 1)
-        case "-": return currentPosition + Vector(x: 1, y: 0)
-        default:
-            return nil
-        }
-    }
-
-    let offset = previousPosition - currentPosition
-    switch connector {
-    case "L":
-        if offset == Vector(x: 1, y: 0) {
-            return currentPosition + Vector(x: 0, y: -1)
-        } else if offset == Vector(x: 0, y: -1) {
-            return currentPosition + Vector(x: 1, y: 0)
-        }
-    case "J":
-        if offset == Vector(x: -1, y: 0) {
-            return currentPosition + Vector(x: 0, y: -1)
-        } else if offset == Vector(x: 0, y: -1) {
-            return currentPosition + Vector(x: -1, y: 0)
-        }
-    case "F":
-        if offset == Vector(x: 1, y: 0) {
-            return currentPosition + Vector(x: 0, y: 1)
-        } else if offset == Vector(x: 0, y: 1) {
-            return currentPosition + Vector(x: 1, y: 0)
-        }
-    case "7":
-        if offset == Vector(x: -1, y: 0) {
-            return currentPosition + Vector(x: 0, y: 1)
-        } else if offset == Vector(x: 0, y: 1) {
-            return currentPosition + Vector(x: -1, y: 0)
-        }
-    case "-":
-        if offset == Vector(x: -1, y: 0) {
-            return currentPosition + Vector(x: 1, y: 0)
-        } else if offset == Vector(x: 1, y: 0) {
-            return currentPosition + Vector(x: -1, y: 0)
-        }
-    case "|":
-        if offset == Vector(x: 0, y: -1) {
-            return currentPosition + Vector(x: 0, y: 1)
-        } else if offset == Vector(x: 0, y: 1) {
-            return currentPosition + Vector(x: 0, y: -1)
-        }
-    default:
-        break
-    }
-
-    return nil
 }

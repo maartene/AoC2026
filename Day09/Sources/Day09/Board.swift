@@ -1,72 +1,11 @@
 //
-//  Part2.swift
+//  Board.swift
 //  Day09
 //
-//  Created by Maarten Engels on 11/12/2026.
+//  Created by Maarten Engels on 21/12/2026.
 //
 
 import Shared
-
-func tracePathThrough(_ matrix: Matrix<Character>) -> Matrix<Character>?  {
-    var board = try! Board(matrix)
-    do {
-        try board.repairBoard()
-        return tracePathThrough(board)?.toMatrix
-    } catch {
-        return nil
-    }
-}
-
-func tracePathThrough(_ board: Board) -> Board? {
-    var queue = [board]
-
-    var step = 0
-    var illegalBoardCount = 0
-    var smallLoopCount = 0
-    var contradictionCount = 0
-    while queue.isEmpty == false {
-        step += 1
-        let board = queue.removeFirst()
-
-        if step % 100 == 0 {
-            print("Step: \(step), Queue: \(queue.count), Main path: \(board.unionFind.setSize(of: 0))/\(board.expectedCircuitCount), Illegal boards: \(illegalBoardCount), Small loops: \(smallLoopCount), Contradiction: \(contradictionCount)")
-        }
-
-        if board.isComplete {
-            return board
-        }
-
-        guard let currentPosition = board.firstPositionWithOneOn else {
-            continue
-        }
-
-
-        let unknownDirections = board.edges(for: currentPosition)
-            .filter { $0.1 == .unknown }
-            .map { $0.0 }
-
-        for exit in unknownDirections {
-            var next = board
-            do {
-                for direction in unknownDirections {
-                    try next.setEdge(currentPosition, direction, to: (direction == exit) ? .on : .off)
-                }
-
-                try next.repairBoard()
-                queue.insert(next, at: 0)
-            } catch {
-                switch error {
-                case .smallLoop: smallLoopCount += 1
-                case .contradition: contradictionCount += 1
-                case .illegalBoard: illegalBoardCount += 1
-                }
-            }
-        }
-    }
-
-    printBoard(board.toMatrix)
-    return nil
-}
 
 struct Board {
     enum EdgeState {
@@ -132,7 +71,6 @@ struct Board {
             return character
         }
 
-        // this one will probably become useful later to check if a character is consistent.
         return "*"
     }
 
@@ -240,8 +178,8 @@ struct Board {
             if unionFind.find(a) == unionFind.find(b) {
                 guard unionFind.setSize(of: a) == expectedCircuitCount else {
                     throw BoardError.smallLoop
-                }  // small loop
-                isComplete = true                                                          // the full loop
+                }
+                isComplete = true
             }
             _ = unionFind.union(a, b)
         }
